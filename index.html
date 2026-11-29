@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="NutriBalance" />
-  <meta name="description" content="NutriBalance - Bilanciamento calorico intelligente, analisi clinica dei nutrienti e AI Coach nutrizionale" />
+  <meta name="description" content="NutriBalance - Bilanciamento calorico intelligente, analisi clinica dei nutrienti e AI Coach nutrizionale Cipollina" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
@@ -387,6 +387,40 @@
   <script>
     /**
      * ============================================================================
+     * NUTRIBALANCE PWA - PRECISION NUMBER HELPERS (ZERO GRAM/NUTRIENT ROUNDING)
+     * ============================================================================
+     */
+
+    // Parse exact numeric input supporting comma or dot decimal separators without rounding
+    function parseExactNumber(val, fallback = 0) {
+      if (val === null || val === undefined || val === '') return fallback;
+      const normalized = String(val).trim().replace(',', '.');
+      const parsed = Number(normalized);
+      return Number.isFinite(parsed) ? parsed : fallback;
+    }
+
+    // Format grams without rounding to 50/100g (keeps exact integer or up to 2 meaningful decimals)
+    function formatExactGrams(grams) {
+      const g = parseExactNumber(grams, 0);
+      return Number(g.toFixed(2)).toString().replace('.', ',');
+    }
+
+    // Format nutrient numbers cleanly (up to 2 decimals without forced rounding to 50/100 or whole integers)
+    function formatExactNutrient(val, decimals = 2) {
+      const n = parseExactNumber(val, 0);
+      const factor = Math.pow(10, decimals);
+      const rounded = Math.round(n * factor) / factor;
+      return rounded.toString().replace('.', ',');
+    }
+
+    function scaleNutrientValue(baseValue, scaleRatio, decimals = 2) {
+      const scaled = parseExactNumber(baseValue, 0) * scaleRatio;
+      const factor = Math.pow(10, decimals);
+      return Math.round(scaled * factor) / factor;
+    }
+
+    /**
+     * ============================================================================
      * NUTRIBALANCE PWA - ARCHITECTURE & STATE MANAGEMENT
      * ============================================================================
      */
@@ -396,7 +430,6 @@
     const GROQ_DEFAULT_TEXT_MODEL = "meta-llama/llama-4-scout-17b-16e-instruct";
     const GROQ_VISION_MODEL = "meta-llama/llama-4-scout-17b-16e-instruct";
 
-    // Default meal split ratios for maintenance calibration
     const MEAL_CONFIG = {
       colazione: { label: 'Colazione', ratio: 0.22, icon: '☕' },
       pranzo:    { label: 'Pranzo',    ratio: 0.36, icon: '🥗' },
@@ -405,13 +438,12 @@
       extra:     { label: 'Extra / Sgarro', ratio: 0.00, icon: '🍰' }
     };
 
-    // Built-in rapid food database (Italian nutritional averages with clinical breakdown)
     const QUICK_FOODS_DB = [
       { name: 'Fetta di torta / Dolce fatto in casa', grams: 120, kcal: 410, protein: 5.5, carbs: 52, sugars: 34, fat: 19, satFat: 9.5, fiber: 1.2, meal: 'extra' },
       { name: 'Cornetto vuoto / Brioche', grams: 65, kcal: 265, protein: 5.0, carbs: 33, sugars: 9, fat: 12, satFat: 6.5, fiber: 1.5, meal: 'colazione' },
       { name: 'Yogurt greco 0% + Frutti di bosco', grams: 200, kcal: 145, protein: 17.5, carbs: 14, sugars: 11, fat: 0.5, satFat: 0.2, fiber: 2.5, meal: 'colazione' },
       { name: 'Cappuccino + 3 Fette biscottate integrali', grams: 180, kcal: 215, protein: 8.5, carbs: 30, sugars: 11, fat: 6.0, satFat: 3.2, fiber: 2.8, meal: 'colazione' },
-      { name: 'Pasta integrale al pomodoro e basilico', grams: 85, kcal: 345, protein: 12.0, carbs: 64, sugars: 5.5, fat: 4.5, satFat: 0.8, fiber: 6.5, meal: 'pranzo' },
+      { name: 'Pasta integrale al pomodoro e basilico', grams: 80, kcal: 284.8, protein: 9.6, carbs: 56.8, sugars: 3.2, fat: 1.4, satFat: 0.3, fiber: 5.4, meal: 'pranzo' },
       { name: 'Riso basmati con pollo e zucchine', grams: 280, kcal: 460, protein: 36.0, carbs: 56, sugars: 3.2, fat: 9.0, satFat: 1.8, fiber: 4.0, meal: 'pranzo' },
       { name: 'Insalatona con tonno, mais e EVO', grams: 320, kcal: 360, protein: 28.0, carbs: 18, sugars: 4.5, fat: 19.0, satFat: 2.8, fiber: 5.2, meal: 'pranzo' },
       { name: 'Pizza Margherita (intera)', grams: 320, kcal: 780, protein: 32.0, carbs: 105, sugars: 7.0, fat: 24.0, satFat: 10.5, fiber: 5.0, meal: 'cena' },
@@ -444,7 +476,6 @@
       return new Date(dateStr + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
     }
 
-    // Default initial state tailored for maintenance user
     function createDefaultState() {
       const today = getTodayISO();
       return {
@@ -459,7 +490,7 @@
           sex: 'F',
           heightCm: 166,
           weightKg: 58.5,
-          activityFactor: 1.45, // Infermiera (lavoro dinamico in reparto)
+          activityFactor: 1.45,
           dailyTargetKcal: 1750,
           macroSplit: { proteinPct: 25, carbsPct: 45, fatPct: 30 }
         },
@@ -470,13 +501,13 @@
           notes: 'Ha già raggiunto il peso forma di mantenimento. Preferisce cene leggere e proteiche se a pranzo ha mangiato carboidrati o ha fatto uno sgarro dolce nel pomeriggio.'
         },
         aiSettings: {
-          providerMode: 'auto', // 'auto' | 'gemini' | 'groq'
+          providerMode: 'auto',
           geminiApiKey: '',
           geminiModel: GEMINI_TEXT_VISION_MODEL,
           groqApiKey: '',
           groqModel: GROQ_DEFAULT_TEXT_MODEL,
-          geminiStatus: 'unconfigured', // 'unconfigured' | 'saved' | 'ok' | 'error'
-          groqStatus: 'unconfigured'    // 'unconfigured' | 'saved' | 'ok' | 'error'
+          geminiStatus: 'unconfigured',
+          groqStatus: 'unconfigured'
         },
         logs: {},
         chatHistory: [
@@ -498,7 +529,6 @@
           ...createDefaultState().aiSettings,
           ...(parsed.aiSettings || {})
         };
-        // Migra eventuali nomi modello obsoleti o errati salvati in precedenza
         if (loadedAiSettings.geminiModel === 'gemini-3.8-flash' || loadedAiSettings.geminiModel === 'gemini-2.5-flash') {
           loadedAiSettings.geminiModel = GEMINI_TEXT_VISION_MODEL;
         }
@@ -580,15 +610,15 @@
       if (!log || !log.entries) return totals;
 
       for (const item of log.entries) {
-        const k = Number(item.kcal) || 0;
+        const k = parseExactNumber(item.kcal, 0);
         totals.kcal += k;
-        totals.kj += Math.round(k * 4.184);
-        totals.protein += Number(item.protein) || 0;
-        totals.carbs += Number(item.carbs) || 0;
-        totals.sugars += Number(item.sugars) || 0;
-        totals.fat += Number(item.fat) || 0;
-        totals.satFat += Number(item.satFat) || 0;
-        totals.fiber += Number(item.fiber) || 0;
+        totals.kj += k * 4.184;
+        totals.protein += parseExactNumber(item.protein, 0);
+        totals.carbs += parseExactNumber(item.carbs, 0);
+        totals.sugars += parseExactNumber(item.sugars, 0);
+        totals.fat += parseExactNumber(item.fat, 0);
+        totals.satFat += parseExactNumber(item.satFat, 0);
+        totals.fiber += parseExactNumber(item.fiber, 0);
         const mKey = MEAL_CONFIG[item.meal] ? item.meal : 'extra';
         totals.byMeal[mKey] += k;
       }
@@ -596,7 +626,7 @@
     }
 
     function calculateDynamicBalance(dateStr) {
-      const baseTarget = Number(appState.profile.dailyTargetKcal) || 1750;
+      const baseTarget = parseExactNumber(appState.profile.dailyTargetKcal, 1750);
       const yesterdayStr = shiftDateISO(dateStr, -1);
       const yesterdayTotals = getDayNutrientTotals(yesterdayStr);
 
@@ -664,7 +694,7 @@
 
     /**
      * ============================================================================
-     * DUAL AI ENGINE (GOOGLE GEMINI 2.5 FLASH + GROQ FALLBACK & OFFLINE HEURISTIC)
+     * DUAL AI ENGINE (GOOGLE GEMINI + GROQ FALLBACK & OFFLINE HEURISTIC)
      * ============================================================================
      */
 
@@ -905,7 +935,7 @@
 
     function generateOfflineHeuristicAdvice(userPrompt) {
       const bal = calculateDynamicBalance(appState.selectedDate);
-      const rem = Math.round(bal.remainingKcal);
+      const rem = formatExactNutrient(bal.remainingKcal, 1);
       const lower = userPrompt.toLowerCase();
 
       if (lower.includes('domani')) {
@@ -913,7 +943,7 @@
         return `💡 **Suggerimento Offline per Domani (Target ~${targetTom} kcal):**\n• **Colazione (~320 kcal):** Yogurt greco 0% (170g) + 35g fiocchi d'avena + frutti di bosco.\n• **Pranzo (~550 kcal):** Riso basmati (75g) con petto di pollo (130g) o tonno al naturale e zucchine.\n• **Merenda (~150 kcal):** 1 mela + 12g mandorle.\n• **Cena (~480 kcal):** Filetto di salmone o merluzzo al forno + verdure grigliate + 1 fetta di pane integrale.\n\n⚙️ *Inserisci una API Key Gemini o Groq nel tab Profilo per risposte personalizzate dall'AI.*`;
       }
 
-      return `💡 **Analisi Locale (Modalità Offline):**\nHai ancora **${rem} kcal** disponibili oggi (${bal.totals.protein.toFixed(0)}g proteine assunte finora).\n• Se devi ancora cenare, punta su una fonte proteica magra (pesce azzurro, pollo o legumi) + verdure fibrose per saziarti mantenendo bassi gli zuccheri.\n• Ricorda che puoi configurare gratuitamente le chiavi **Gemini** o **Groq** nella scheda **Profilo** per attivare l'AI completa e l'analisi delle foto.`;
+      return `💡 **Analisi Locale (Modalità Offline):**\nHai ancora **${rem} kcal** disponibili oggi (${formatExactNutrient(bal.totals.protein, 1)}g proteine assunte finora).\n• Se devi ancora cenare, punta su una fonte proteica magra (pesce azzurro, pollo o legumi) + verdure fibrose per saziarti mantenendo bassi gli zuccheri.\n• Ricorda che puoi configurare gratuitamente le chiavi **Gemini** o **Groq** nella scheda **Profilo** per attivare l'AI completa e l'analisi delle foto.`;
     }
 
     function generateOfflineHeuristicFoodEstimate(query) {
@@ -954,7 +984,7 @@
       const { bmr, tdee } = calculateBMRAndTDEE(p);
 
       const eatenList = dayLog.entries.length > 0
-        ? dayLog.entries.map(e => `- [${MEAL_CONFIG[e.meal]?.label || e.meal}] ${e.name} (${e.grams}g): ${e.kcal} kcal, P:${e.protein}g, C:${e.carbs}g (Zuccheri:${e.sugars}g), G:${e.fat}g`).join('\n')
+        ? dayLog.entries.map(e => `- [${MEAL_CONFIG[e.meal]?.label || e.meal}] ${e.name} (${formatExactGrams(e.grams)}g): ${formatExactNutrient(e.kcal, 1)} kcal, P:${formatExactNutrient(e.protein, 1)}g, C:${formatExactNutrient(e.carbs, 1)}g (Zuccheri:${formatExactNutrient(e.sugars, 1)}g), G:${formatExactNutrient(e.fat, 1)}g`).join('\n')
         : 'Nessun alimento ancora registrato oggi.';
 
       return `Sei Cipollina, un assistente nutrizionale AI clinico-pratico progettato per una professionista sanitaria (infermiera) che ha già raggiunto il suo peso forma ed è in fase di MANTENIMENTO flessibile.
@@ -967,9 +997,9 @@ DATI ANTROPOMETRICI E TARGET:
 - Orario attuale: ${nowTime} | Data selezionata: ${appState.selectedDate}
 
 BILANCIO ODIERNO IN TEMPO REALE:
-- Calorie già assunte: ${Math.round(bal.totals.kcal)} kcal (${bal.totals.kj} kJ)
-- Calorie residue disponibili oggi: ${Math.round(bal.remainingKcal)} kcal
-- Macro assunti oggi: Proteine ${bal.totals.protein.toFixed(1)}g (target ${bal.macroTargets.protein}g), Carboidrati ${bal.totals.carbs.toFixed(1)}g (Zuccheri semplici: ${bal.totals.sugars.toFixed(1)}g / max ${bal.macroTargets.sugarsMax}g), Grassi ${bal.totals.fat.toFixed(1)}g (Saturi: ${bal.totals.satFat.toFixed(1)}g), Fibre ${bal.totals.fiber.toFixed(1)}g.
+- Calorie già assunte: ${formatExactNutrient(bal.totals.kcal, 1)} kcal (${formatExactNutrient(bal.totals.kj, 1)} kJ)
+- Calorie residue disponibili oggi: ${formatExactNutrient(bal.remainingKcal, 1)} kcal
+- Macro assunti oggi: Proteine ${formatExactNutrient(bal.totals.protein, 1)}g (target ${bal.macroTargets.protein}g), Carboidrati ${formatExactNutrient(bal.totals.carbs, 1)}g (Zuccheri semplici: ${formatExactNutrient(bal.totals.sugars, 1)}g / max ${bal.macroTargets.sugarsMax}g), Grassi ${formatExactNutrient(bal.totals.fat, 1)}g (Saturi: ${formatExactNutrient(bal.totals.satFat, 1)}g), Fibre ${formatExactNutrient(bal.totals.fiber, 1)}g.
 - Pasti ancora da fare oggi: ${bal.unloggedMeals.map(m => `${MEAL_CONFIG[m].label} (~${bal.mealAllocations[m].suggestedRemaining} kcal)`).join(', ') || 'Tutti i pasti principali già registrati'}
 - Alimenti registrati oggi:
 ${eatenList}
@@ -1124,8 +1154,8 @@ LINEE GUIDA DI RISPOSTA:
               </svg>
               <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-1">
                 <span class="text-[10px] font-semibold uppercase tracking-wider" style="color: var(--text-muted);">${isOver ? 'Surplus' : 'Residue'}</span>
-                <span class="text-xl font-extrabold tracking-tight" style="color: ${isOver ? 'var(--danger)' : 'var(--text-main)'};">
-                  ${isOver ? '+' + Math.abs(Math.round(bal.remainingKcal)) : Math.round(bal.remainingKcal)}
+                <span class="text-lg font-extrabold tracking-tight" style="color: ${isOver ? 'var(--danger)' : 'var(--text-main)'};">
+                  ${isOver ? '+' + formatExactNutrient(Math.abs(bal.remainingKcal), 1) : formatExactNutrient(bal.remainingKcal, 1)}
                 </span>
                 <span class="text-[10px] font-medium" style="color: var(--text-muted);">kcal</span>
               </div>
@@ -1136,7 +1166,7 @@ LINEE GUIDA DI RISPOSTA:
               <div>
                 <div class="text-[11px] font-medium" style="color: var(--text-muted);">Tetto Giornaliero</div>
                 <div class="text-lg font-extrabold flex items-baseline gap-1.5 flex-wrap">
-                  <span>${bal.effectiveTarget} kcal</span>
+                  <span>${formatExactNutrient(bal.effectiveTarget, 0)} kcal</span>
                   ${bal.carryoverDeduction > 0 ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full" style="background-color: var(--secondary-container); color: var(--on-secondary-container);">-${bal.carryoverDeduction} recupero ieri</span>` : ''}
                 </div>
               </div>
@@ -1144,15 +1174,15 @@ LINEE GUIDA DI RISPOSTA:
               <div class="grid grid-cols-2 gap-2">
                 <div class="m3-card-tonal p-2.5">
                   <div class="text-[10px] font-medium" style="color: var(--text-muted);">Assunte</div>
-                  <div class="text-sm font-bold">${Math.round(bal.totals.kcal)} <span class="text-[10px] font-normal">kcal</span></div>
-                  <div class="text-[10px]" style="color: var(--text-muted);">${bal.totals.kj} kJ</div>
+                  <div class="text-sm font-bold">${formatExactNutrient(bal.totals.kcal, 1)} <span class="text-[10px] font-normal">kcal</span></div>
+                  <div class="text-[10px]" style="color: var(--text-muted);">${formatExactNutrient(bal.totals.kj, 1)} kJ</div>
                 </div>
                 <div class="m3-card-tonal p-2.5">
                   <div class="text-[10px] font-medium" style="color: var(--text-muted);">Peso Oggi</div>
                   <button onclick="openQuickWeightModal('${dateStr}')" class="text-sm font-bold underline decoration-dotted text-left" style="color: var(--primary);">
-                    ${dayLog.weight ? dayLog.weight + ' kg' : '+ Registra'}
+                    ${dayLog.weight ? formatExactNutrient(dayLog.weight, 1) + ' kg' : '+ Registra'}
                   </button>
-                  <div class="text-[10px]" style="color: var(--text-muted);">Target ~${appState.profile.weightKg}kg</div>
+                  <div class="text-[10px]" style="color: var(--text-muted);">Target ~${formatExactNutrient(appState.profile.weightKg, 1)}kg</div>
                 </div>
               </div>
             </div>
@@ -1163,7 +1193,7 @@ LINEE GUIDA DI RISPOSTA:
             <div class="p-3 rounded-2xl text-xs flex items-start gap-2.5" style="background-color: var(--secondary-container); color: var(--on-secondary-container);">
               <span class="text-base shrink-0">⚖️</span>
               <div class="space-y-1">
-                <div class="font-bold">Surplus di ${Math.abs(Math.round(bal.remainingKcal))} kcal rilevato</div>
+                <div class="font-bold">Surplus di ${formatExactNutrient(Math.abs(bal.remainingKcal), 1)} kcal rilevato</div>
                 <p class="leading-relaxed opacity-90">Nessun problema! Per mantenere l'equilibrio settimanale, domani applicheremo automaticamente una leggera compensazione di <strong>-${bal.tomorrowCompensation} kcal</strong> (target domani: <strong>${bal.baseTarget - bal.tomorrowCompensation} kcal</strong>).</p>
               </div>
             </div>
@@ -1172,7 +1202,7 @@ LINEE GUIDA DI RISPOSTA:
               <span class="text-base shrink-0">✨</span>
               <div class="space-y-0.5">
                 <div class="font-bold">Extra assorbito nel bilancio di oggi!</div>
-                <p class="leading-relaxed opacity-90">Hai ancora <strong>${Math.round(bal.remainingKcal)} kcal</strong> distribuite automaticamente sui pasti mancanti qui sotto.</p>
+                <p class="leading-relaxed opacity-90">Hai ancora <strong>${formatExactNutrient(bal.remainingKcal, 1)} kcal</strong> distribuite automaticamente sui pasti mancanti qui sotto.</p>
               </div>
             </div>
           ` : '')}
@@ -1194,7 +1224,7 @@ LINEE GUIDA DI RISPOSTA:
           </div>
         </section>
 
-        <!-- Clinical Nutrient Panel (Nurse-grade breakdown: Macros, Sugars, SatFat, Fiber) -->
+        <!-- Clinical Nutrient Panel -->
         <section class="m3-card p-4 space-y-3">
           <div class="flex items-center justify-between">
             <h2 class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">Quadro Clinico Nutrienti</h2>
@@ -1213,19 +1243,19 @@ LINEE GUIDA DI RISPOSTA:
             <div class="p-2 rounded-xl" style="background-color: var(--bg-container-low);">
               <div class="text-[10px] font-medium" style="color: var(--text-muted);">Zuccheri sempl.</div>
               <div class="text-xs font-bold mt-0.5" style="color: ${bal.totals.sugars > bal.macroTargets.sugarsMax ? 'var(--danger)' : 'var(--text-main)'};">
-                ${bal.totals.sugars.toFixed(1)}g <span class="text-[10px] font-normal opacity-75">/ ${bal.macroTargets.sugarsMax}g</span>
+                ${formatExactNutrient(bal.totals.sugars, 1)}g <span class="text-[10px] font-normal opacity-75">/ ${bal.macroTargets.sugarsMax}g</span>
               </div>
             </div>
             <div class="p-2 rounded-xl" style="background-color: var(--bg-container-low);">
               <div class="text-[10px] font-medium" style="color: var(--text-muted);">Grassi saturi</div>
               <div class="text-xs font-bold mt-0.5" style="color: ${bal.totals.satFat > bal.macroTargets.satFatMax ? 'var(--warning)' : 'var(--text-main)'};">
-                ${bal.totals.satFat.toFixed(1)}g <span class="text-[10px] font-normal opacity-75">/ ${bal.macroTargets.satFatMax}g</span>
+                ${formatExactNutrient(bal.totals.satFat, 1)}g <span class="text-[10px] font-normal opacity-75">/ ${bal.macroTargets.satFatMax}g</span>
               </div>
             </div>
             <div class="p-2 rounded-xl" style="background-color: var(--bg-container-low);">
               <div class="text-[10px] font-medium" style="color: var(--text-muted);">Fibre</div>
               <div class="text-xs font-bold mt-0.5" style="color: ${bal.totals.fiber >= bal.macroTargets.fiberTarget ? 'var(--success)' : 'var(--text-main)'};">
-                ${bal.totals.fiber.toFixed(1)}g <span class="text-[10px] font-normal opacity-75">/ ${bal.macroTargets.fiberTarget}g</span>
+                ${formatExactNutrient(bal.totals.fiber, 1)}g <span class="text-[10px] font-normal opacity-75">/ ${bal.macroTargets.fiberTarget}g</span>
               </div>
             </div>
           </div>
@@ -1244,7 +1274,7 @@ LINEE GUIDA DI RISPOSTA:
           ${Object.entries(MEAL_CONFIG).map(([mealKey, meta]) => {
             const mealEntries = dayLog.entries.filter(e => (e.meal || 'extra') === mealKey);
             const alloc = bal.mealAllocations[mealKey];
-            const mealKcal = Math.round(bal.totals.byMeal[mealKey] || 0);
+            const mealKcal = bal.totals.byMeal[mealKey] || 0;
 
             if (mealKey === 'extra' && mealEntries.length === 0) return '';
 
@@ -1257,9 +1287,9 @@ LINEE GUIDA DI RISPOSTA:
                       <h3 class="text-sm font-bold truncate">${meta.label}</h3>
                       ${mealKey !== 'extra' ? (
                         alloc.status === 'logged'
-                          ? `<p class="text-[11px]" style="color: var(--text-muted);">Assunte: <strong>${mealKcal} kcal</strong> (previste ~${alloc.planned})</p>`
+                          ? `<p class="text-[11px]" style="color: var(--text-muted);">Assunte: <strong>${formatExactNutrient(mealKcal, 1)} kcal</strong> (previste ~${alloc.planned})</p>`
                           : `<p class="text-[11px] font-medium" style="color: var(--primary);">Budget ricalcolato: <strong>~${alloc.suggestedRemaining} kcal</strong></p>`
-                      ) : `<p class="text-[11px]" style="color: var(--secondary);">Fuori programma: <strong>${mealKcal} kcal</strong></p>`}
+                      ) : `<p class="text-[11px]" style="color: var(--secondary);">Fuori programma: <strong>${formatExactNutrient(mealKcal, 1)} kcal</strong></p>`}
                     </div>
                   </div>
                   <button onclick="openAddFoodModal('${mealKey}')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold shrink-0" style="background-color: var(--bg-surface-variant); color: var(--text-main);">
@@ -1274,14 +1304,17 @@ LINEE GUIDA DI RISPOSTA:
                         <div class="min-w-0 flex-1">
                           <div class="font-semibold truncate">${escapeHTML(entry.name)}</div>
                           <div class="text-[10px] flex flex-wrap gap-x-2" style="color: var(--text-muted);">
-                            <span>${entry.grams}g</span>
-                            <span>P: ${entry.protein}g</span>
-                            <span>C: ${entry.carbs}g (Z: ${entry.sugars}g)</span>
-                            <span>G: ${entry.fat}g</span>
+                            <span><strong>${formatExactGrams(entry.grams)}g</strong></span>
+                            <span>P: ${formatExactNutrient(entry.protein, 1)}g</span>
+                            <span>C: ${formatExactNutrient(entry.carbs, 1)}g (Z: ${formatExactNutrient(entry.sugars, 1)}g)</span>
+                            <span>G: ${formatExactNutrient(entry.fat, 1)}g</span>
                           </div>
                         </div>
-                        <div class="flex items-center gap-2 shrink-0">
-                          <span class="font-bold">${Math.round(entry.kcal)} kcal</span>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                          <span class="font-bold">${formatExactNutrient(entry.kcal, 1)} kcal</span>
+                          <button onclick="openEditFoodModal('${dateStr}', '${entry.id}')" class="w-6 h-6 flex items-center justify-center rounded-lg font-bold" style="background-color: var(--bg-surface-variant); color: var(--primary);" title="Modifica voce e grammatura">
+                            ✎
+                          </button>
                           <button onclick="deleteFoodEntry('${dateStr}', '${entry.id}')" class="w-6 h-6 flex items-center justify-center rounded-lg font-bold" style="background-color: var(--secondary-container); color: var(--danger);" title="Elimina voce">
                             ✕
                           </button>
@@ -1309,7 +1342,7 @@ LINEE GUIDA DI RISPOSTA:
             <div class="h-full rounded-full" style="width: ${pct}%; background-color: ${color};"></div>
           </div>
           <div class="text-[11px] font-bold">
-            ${current.toFixed(0)}<span class="text-[10px] font-normal" style="color: var(--text-muted);">/${target}${unit}</span>
+            ${formatExactNutrient(current, 1)}<span class="text-[10px] font-normal" style="color: var(--text-muted);">/${target}${unit}</span>
           </div>
         </div>
       `;
@@ -1317,7 +1350,7 @@ LINEE GUIDA DI RISPOSTA:
 
     /**
      * ============================================================================
-     * VIEW 2: AI COACH AGENT (MEMORY, MULTIMODAL PHOTO PLATE/MENU & MEAL ADVISOR)
+     * VIEW 2: AI COACH AGENT CIPOLLINA
      * ============================================================================
      */
 
@@ -1337,7 +1370,7 @@ LINEE GUIDA DI RISPOSTA:
                   <span>${aiInfo.configured ? '🟢' : '🟠'}</span> ${aiInfo.label}
                 </button>
               </div>
-              <p class="text-[11px] mt-0.5" style="color: var(--text-muted);">Residue oggi: <strong>${Math.round(bal.remainingKcal)} kcal</strong> • Turni & Gusti memorizzati</p>
+              <p class="text-[11px] mt-0.5" style="color: var(--text-muted);">Residue oggi: <strong>${formatExactNutrient(bal.remainingKcal, 1)} kcal</strong> • Turni & Gusti memorizzati</p>
             </div>
             <button onclick="openAIMemoryModal()" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 shrink-0" style="background-color: var(--primary-container); color: var(--on-primary-container);">
               🧠 Memoria
@@ -1402,7 +1435,7 @@ LINEE GUIDA DI RISPOSTA:
 
         <!-- Chat Input Bar -->
         <form onsubmit="handleAIChatSubmit(event)" class="m3-card p-2 flex items-center gap-2">
-          <input id="ai-chat-input" type="text" placeholder="Scrivi a Cipollina (es. Sono le 13, ho mangiato...)" class="flex-1 px-3 py-2 text-xs bg-transparent outline-none" />
+          <input id="ai-chat-input" type="text" placeholder="Scrivi a Cipollina (es. Sono le 13, ho mangiato 80g pasta...)" class="flex-1 px-3 py-2 text-xs bg-transparent outline-none" />
           <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-bold m3-btn-primary shrink-0">
             Invia
           </button>
@@ -1485,7 +1518,6 @@ LINEE GUIDA DI RISPOSTA:
       }
     }
 
-    // AI Memory & Preferences Modal
     function openAIMemoryModal() {
       const m = appState.aiMemory;
       openModal(`
@@ -1555,7 +1587,7 @@ LINEE GUIDA DI RISPOSTA:
 
           <p class="text-xs leading-relaxed" style="color: var(--text-muted);">
             ${isPlate
-              ? 'Scatta o carica la foto di una pietanza: l\'AI stimerà porzione, kcal, zuccheri e macronutrienti per registrarli subito nel diario.'
+              ? 'Scatta o carica la foto di una pietanza: l\'AI stimerà porzione esatta, kcal, zuccheri e macronutrienti per registrarli subito nel diario.'
               : 'Fotografa il menu del ristorante o della mensa: l\'AI incrocerà l\'orario attuale, le calorie già assunte e i tuoi gusti per consigliarti il piatto migliore e pianificare merenda e cena.'}
           </p>
 
@@ -1568,7 +1600,7 @@ LINEE GUIDA DI RISPOSTA:
 
           <div id="photo-preview-wrapper" class="hidden space-y-3">
             <img id="photo-preview-img" src="" alt="Anteprima foto" class="w-full max-h-48 object-cover rounded-2xl border" style="border-color: var(--border-subtle);" />
-            <input id="photo-context-note" type="text" placeholder="${isPlate ? 'Dettagli opzionali (es. condito con 1 cucchiaio d\'olio)' : 'Es. Sono le 13:00, vorrei un primo ma cenare leggero'}" class="w-full px-3 py-2 text-xs m3-input" />
+            <input id="photo-context-note" type="text" placeholder="${isPlate ? 'Dettagli opzionali (es. 80g pasta, 1 cucchiaio olio)' : 'Es. Sono le 13:00, vorrei un primo ma cenare leggero'}" class="w-full px-3 py-2 text-xs m3-input" />
             <button id="btn-run-photo-ai" onclick="runPhotoAIAnalysis('${mode}')" class="w-full py-3 text-xs m3-btn-primary">
               ${isPlate ? 'Calcola Calorie e Nutrienti con AI' : 'Chiedi Consiglio sul Menu all\'AI'}
             </button>
@@ -1632,7 +1664,7 @@ LINEE GUIDA DI RISPOSTA:
 
       try {
         if (mode === 'plate') {
-          const prompt = `Analizza questa foto di un piatto/alimento. Stima la porzione in grammi e i valori nutrizionali totali del piatto mostrato. Nota utente: "${extraNote}".
+          const prompt = `Analizza questa foto di un piatto/alimento. Stima la porzione esatta in grammi (senza arrotondare forzatamente a multipli di 50 o 100) e i valori nutrizionali precisi del piatto mostrato. Nota utente: "${extraNote}".
 Rispondi ESCLUSIVAMENTE con un JSON valido con queste chiavi esatte:
 {"dishName": string, "estimatedGrams": number, "kcal": number, "protein": number, "carbs": number, "sugars": number, "fat": number, "satFat": number, "fiber": number, "suggestedMeal": "colazione"|"pranzo"|"merenda"|"cena"|"extra", "clinicalNote": string}`;
 
@@ -1664,24 +1696,27 @@ Rispondi ESCLUSIVAMENTE con un JSON valido con queste chiavi esatte:
           const parsed = JSON.parse(cleanedJson);
           lastAnalyzedPlateResult = parsed;
 
+          const exactGrams = parseExactNumber(parsed.estimatedGrams, 100);
+          const exactKcal = parseExactNumber(parsed.kcal, 0);
+
           resultDiv.innerHTML = `
             <div class="m3-card-tonal p-3.5 space-y-2.5">
               <div class="flex items-start justify-between gap-2">
                 <div>
-                  <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full" style="background-color: var(--primary-container); color: var(--on-primary-container);">⚡ ${escapeHTML(response.engine)} (~${parsed.estimatedGrams}g)</span>
+                  <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full" style="background-color: var(--primary-container); color: var(--on-primary-container);">⚡ ${escapeHTML(response.engine)} (${formatExactGrams(exactGrams)}g)</span>
                   <h4 class="text-sm font-extrabold mt-1">${escapeHTML(parsed.dishName)}</h4>
                 </div>
                 <div class="text-right">
-                  <div class="text-base font-extrabold" style="color: var(--primary);">${Math.round(parsed.kcal)} kcal</div>
-                  <div class="text-[10px]" style="color: var(--text-muted);">${Math.round(parsed.kcal * 4.184)} kJ</div>
+                  <div class="text-base font-extrabold" style="color: var(--primary);">${formatExactNutrient(exactKcal, 1)} kcal</div>
+                  <div class="text-[10px]" style="color: var(--text-muted);">${formatExactNutrient(exactKcal * 4.184, 1)} kJ</div>
                 </div>
               </div>
 
               <div class="grid grid-cols-4 gap-1.5 text-center text-[11px]">
-                <div class="p-1.5 rounded-xl" style="background-color: var(--bg-surface);"><strong>${parsed.protein}g</strong><br/><span class="text-[9px]" style="color: var(--text-muted);">Prot</span></div>
-                <div class="p-1.5 rounded-xl" style="background-color: var(--bg-surface);"><strong>${parsed.carbs}g</strong><br/><span class="text-[9px]" style="color: var(--text-muted);">Carb</span></div>
-                <div class="p-1.5 rounded-xl" style="background-color: var(--bg-surface);"><strong>${parsed.sugars}g</strong><br/><span class="text-[9px]" style="color: var(--text-muted);">Zucch</span></div>
-                <div class="p-1.5 rounded-xl" style="background-color: var(--bg-surface);"><strong>${parsed.fat}g</strong><br/><span class="text-[9px]" style="color: var(--text-muted);">Grassi</span></div>
+                <div class="p-1.5 rounded-xl" style="background-color: var(--bg-surface);"><strong>${formatExactNutrient(parsed.protein, 1)}g</strong><br/><span class="text-[9px]" style="color: var(--text-muted);">Prot</span></div>
+                <div class="p-1.5 rounded-xl" style="background-color: var(--bg-surface);"><strong>${formatExactNutrient(parsed.carbs, 1)}g</strong><br/><span class="text-[9px]" style="color: var(--text-muted);">Carb</span></div>
+                <div class="p-1.5 rounded-xl" style="background-color: var(--bg-surface);"><strong>${formatExactNutrient(parsed.sugars, 1)}g</strong><br/><span class="text-[9px]" style="color: var(--text-muted);">Zucch</span></div>
+                <div class="p-1.5 rounded-xl" style="background-color: var(--bg-surface);"><strong>${formatExactNutrient(parsed.fat, 1)}g</strong><br/><span class="text-[9px]" style="color: var(--text-muted);">Grassi</span></div>
               </div>
 
               <p class="text-[11px] leading-relaxed" style="color: var(--text-muted);">🩺 ${escapeHTML(parsed.clinicalNote)}</p>
@@ -1744,20 +1779,23 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
     function confirmLogAnalyzedPlate() {
       if (!lastAnalyzedPlateResult) return;
       const meal = document.getElementById('photo-plate-meal-select')?.value || lastAnalyzedPlateResult.suggestedMeal || 'pranzo';
+      const exactGrams = parseExactNumber(lastAnalyzedPlateResult.estimatedGrams, 100);
+      const exactKcal = parseExactNumber(lastAnalyzedPlateResult.kcal, 0);
+
       addFoodEntryToDate(appState.selectedDate, {
         name: lastAnalyzedPlateResult.dishName,
-        grams: lastAnalyzedPlateResult.estimatedGrams,
-        kcal: lastAnalyzedPlateResult.kcal,
-        protein: lastAnalyzedPlateResult.protein,
-        carbs: lastAnalyzedPlateResult.carbs,
-        sugars: lastAnalyzedPlateResult.sugars,
-        fat: lastAnalyzedPlateResult.fat,
-        satFat: lastAnalyzedPlateResult.satFat,
-        fiber: lastAnalyzedPlateResult.fiber,
+        grams: exactGrams,
+        kcal: exactKcal,
+        protein: parseExactNumber(lastAnalyzedPlateResult.protein, 0),
+        carbs: parseExactNumber(lastAnalyzedPlateResult.carbs, 0),
+        sugars: parseExactNumber(lastAnalyzedPlateResult.sugars, 0),
+        fat: parseExactNumber(lastAnalyzedPlateResult.fat, 0),
+        satFat: parseExactNumber(lastAnalyzedPlateResult.satFat, 0),
+        fiber: parseExactNumber(lastAnalyzedPlateResult.fiber, 0),
         meal
       });
       closeModal();
-      showToast(`"${lastAnalyzedPlateResult.dishName}" aggiunto al diario!`);
+      showToast(`"${lastAnalyzedPlateResult.dishName}" (${formatExactGrams(exactGrams)}g) aggiunto al diario!`);
     }
 
     /**
@@ -1774,27 +1812,31 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
             <h3 class="text-base font-extrabold">🤔 Simula: "Vorrei mangiare..."</h3>
             <button onclick="closeModal()" class="p-1.5 rounded-full" style="background-color: var(--bg-surface-variant);">✕</button>
           </div>
-          <p class="text-xs" style="color: var(--text-muted);">Verifica in anticipo come una fetta di torta, un aperitivo o un piatto influisce sulle tue <strong>${Math.round(bal.remainingKcal)} kcal</strong> residue di oggi.</p>
+          <p class="text-xs" style="color: var(--text-muted);">Verifica in anticipo come una fetta di torta, 80g di pasta o un aperitivo influisce sulle tue <strong>${formatExactNutrient(bal.remainingKcal, 1)} kcal</strong> residue di oggi.</p>
 
           <div class="space-y-2.5">
             <div class="flex gap-2">
-              <input id="sim-food-name" type="text" placeholder="Es. Fetta di tiramisù, 100g pasta..." class="flex-1 px-3 py-2.5 text-xs m3-input" />
+              <input id="sim-food-name" type="text" placeholder="Es. 80g pasta, fetta di tiramisù..." class="flex-1 px-3 py-2.5 text-xs m3-input" />
               <button type="button" id="btn-sim-ai" onclick="estimateSimulationWithAI()" class="px-3 py-2 text-xs m3-btn-tonal shrink-0">✨ Stima AI</button>
             </div>
 
-            <div class="grid grid-cols-2 gap-2">
+            <div class="grid grid-cols-3 gap-2">
               <div>
-                <label class="text-[10px] font-bold uppercase" style="color: var(--text-muted);">Calorie stimate (kcal)</label>
-                <input id="sim-food-kcal" type="number" value="350" oninput="updateSimulationPreview()" class="w-full px-3 py-2 text-sm font-bold m3-input mt-0.5" />
+                <label class="text-[10px] font-bold uppercase" style="color: var(--text-muted);">Grammi (g)</label>
+                <input id="sim-food-grams" type="number" step="any" min="0" value="80" oninput="onSimulateGramsInputChanged()" class="w-full px-2.5 py-2 text-xs font-bold m3-input mt-0.5" />
               </div>
               <div>
-                <label class="text-[10px] font-bold uppercase" style="color: var(--text-muted);">Fascia pasto</label>
-                <select id="sim-food-meal" class="w-full px-3 py-2 text-xs m3-input mt-0.5">
-                  <option value="extra">🍰 Extra / Sgarro</option>
+                <label class="text-[10px] font-bold uppercase" style="color: var(--text-muted);">Calorie (kcal)</label>
+                <input id="sim-food-kcal" type="number" step="any" min="0" value="284.8" oninput="updateSimulationPreview()" class="w-full px-2.5 py-2 text-xs font-bold m3-input mt-0.5" />
+              </div>
+              <div>
+                <label class="text-[10px] font-bold uppercase" style="color: var(--text-muted);">Pasto</label>
+                <select id="sim-food-meal" class="w-full px-2 py-2 text-xs m3-input mt-0.5">
+                  <option value="extra">🍰 Extra</option>
                   <option value="pranzo">🥗 Pranzo</option>
                   <option value="merenda">🍎 Merenda</option>
                   <option value="cena">🍽️ Cena</option>
-                  <option value="colazione">☕ Colazione</option>
+                  <option value="colazione">☕ Colaz.</option>
                 </select>
               </div>
             </div>
@@ -1808,30 +1850,63 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
           </div>
         </div>
       `);
+      lastSimNutrients = {
+        grams: 80,
+        kcal: 284.8,
+        protein: 9.6,
+        carbs: 56.8,
+        sugars: 3.2,
+        fat: 1.4,
+        satFat: 0.3,
+        fiber: 5.4
+      };
       updateSimulationPreview();
     }
 
     let lastSimNutrients = null;
 
+    function onSimulateGramsInputChanged() {
+      const gramsRaw = document.getElementById('sim-food-grams')?.value ?? '';
+      const newGrams = parseExactNumber(gramsRaw, NaN);
+      if (lastSimNutrients && parseExactNumber(lastSimNutrients.grams, 0) > 0 && Number.isFinite(newGrams) && newGrams >= 0) {
+        const ratio = newGrams / parseExactNumber(lastSimNutrients.grams, 1);
+        const scaledKcal = scaleNutrientValue(lastSimNutrients.kcal, ratio, 2);
+        lastSimNutrients = {
+          ...lastSimNutrients,
+          grams: newGrams,
+          kcal: scaledKcal,
+          protein: scaleNutrientValue(lastSimNutrients.protein, ratio, 2),
+          carbs: scaleNutrientValue(lastSimNutrients.carbs, ratio, 2),
+          sugars: scaleNutrientValue(lastSimNutrients.sugars, ratio, 2),
+          fat: scaleNutrientValue(lastSimNutrients.fat, ratio, 2),
+          satFat: scaleNutrientValue(lastSimNutrients.satFat, ratio, 2),
+          fiber: scaleNutrientValue(lastSimNutrients.fiber, ratio, 2)
+        };
+        const kcalEl = document.getElementById('sim-food-kcal');
+        if (kcalEl) kcalEl.value = scaledKcal;
+      }
+      updateSimulationPreview();
+    }
+
     function updateSimulationPreview() {
-      const simKcal = Number(document.getElementById('sim-food-kcal')?.value) || 0;
+      const simKcal = parseExactNumber(document.getElementById('sim-food-kcal')?.value, 0);
       const bal = calculateDynamicBalance(appState.selectedDate);
-      const newRemaining = Math.round(bal.remainingKcal - simKcal);
+      const newRemaining = bal.remainingKcal - simKcal;
       const box = document.getElementById('sim-impact-box');
       if (!box) return;
 
       if (newRemaining >= 0) {
         const mealsCount = Math.max(1, bal.unloggedMeals.length);
-        const perMeal = Math.round(newRemaining / mealsCount);
+        const perMeal = newRemaining / mealsCount;
         box.innerHTML = `
           <div class="font-bold flex items-center gap-1.5" style="color: var(--success);">✅ Rientra nel budget di oggi!</div>
-          <p>Dopo averlo mangiato avrai ancora <strong>${newRemaining} kcal</strong> disponibili oggi (circa <strong>${perMeal} kcal</strong> per ciascuno dei ${mealsCount} pasti rimanenti).</p>
+          <p>Dopo averlo mangiato avrai ancora <strong>${formatExactNutrient(newRemaining, 1)} kcal</strong> disponibili oggi (circa <strong>${formatExactNutrient(perMeal, 1)} kcal</strong> per ciascuno dei ${mealsCount} pasti rimanenti).</p>
         `;
       } else {
         const over = Math.abs(newRemaining);
         const tomorrowComp = Math.min(250, Math.round(over * 0.6));
         box.innerHTML = `
-          <div class="font-bold flex items-center gap-1.5" style="color: var(--secondary);">⚖️ Sfora di +${over} kcal il tetto odierno</div>
+          <div class="font-bold flex items-center gap-1.5" style="color: var(--secondary);">⚖️ Sfora di +${formatExactNutrient(over, 1)} kcal il tetto odierno</div>
           <p>Nessun divieto: se lo registri, l'app ridurrà leggermente il budget di domani di <strong>-${tomorrowComp} kcal</strong> (portandolo a <strong>${bal.baseTarget - tomorrowComp} kcal</strong>) per mantenere l'equilibrio.</p>
         `;
       }
@@ -1839,8 +1914,11 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
 
     async function estimateSimulationWithAI() {
       const nameInput = document.getElementById('sim-food-name');
+      const gramsInput = document.getElementById('sim-food-grams');
       const btn = document.getElementById('btn-sim-ai');
       const query = nameInput?.value.trim();
+      const userGrams = parseExactNumber(gramsInput?.value, 0);
+
       if (!query) {
         showToast('Scrivi prima cosa vorresti mangiare!');
         return;
@@ -1849,8 +1927,12 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
       btn.disabled = true;
       btn.textContent = '...';
       try {
+        const gramInstruction = userGrams > 0
+          ? `Usa ESATTAMENTE la grammatura indicata dall'utente (${userGrams}g), senza arrotondarla a 50g o 100g.`
+          : `Mantieni la grammatura esatta richiesta nel testo senza arrotondarla a multipli di 50/100g.`;
+
         const res = await executeUnifiedAIRequest({
-          prompt: `Stima i valori nutrizionali medi per una porzione standard italiana di: "${query}". Rispondi ESCLUSIVAMENTE con un JSON valido con chiavi: {"cleanName": string, "grams": number, "kcal": number, "protein": number, "carbs": number, "sugars": number, "fat": number, "satFat": number, "fiber": number}.`,
+          prompt: `Stima i valori nutrizionali precisi per: "${query}". ${gramInstruction} Rispondi ESCLUSIVAMENTE con un JSON valido con chiavi: {"cleanName": string, "grams": number, "kcal": number, "protein": number, "carbs": number, "sugars": number, "fat": number, "satFat": number, "fiber": number}.`,
           expectJson: true,
           jsonSchema: {
             type: 'OBJECT',
@@ -1871,16 +1953,44 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
 
         const cleaned = res.text.replace(/```json/gi, '').replace(/```/g, '').trim();
         const parsed = JSON.parse(cleaned);
-        lastSimNutrients = parsed;
+        const aiGrams = parseExactNumber(parsed.grams, 100);
+        const finalGrams = userGrams > 0 ? userGrams : aiGrams;
+        const ratio = (userGrams > 0 && aiGrams > 0) ? (userGrams / aiGrams) : 1;
+
+        lastSimNutrients = {
+          ...parsed,
+          grams: finalGrams,
+          kcal: scaleNutrientValue(parsed.kcal, ratio, 2),
+          protein: scaleNutrientValue(parsed.protein, ratio, 2),
+          carbs: scaleNutrientValue(parsed.carbs, ratio, 2),
+          sugars: scaleNutrientValue(parsed.sugars, ratio, 2),
+          fat: scaleNutrientValue(parsed.fat, ratio, 2),
+          satFat: scaleNutrientValue(parsed.satFat, ratio, 2),
+          fiber: scaleNutrientValue(parsed.fiber, ratio, 2)
+        };
         nameInput.value = parsed.cleanName;
-        document.getElementById('sim-food-kcal').value = Math.round(parsed.kcal);
+        if (gramsInput) gramsInput.value = finalGrams;
+        document.getElementById('sim-food-kcal').value = lastSimNutrients.kcal;
         updateSimulationPreview();
-        showToast(`Stimato con ${res.engine}`);
+        showToast(`Stimato con ${res.engine} (${formatExactGrams(finalGrams)}g)`);
       } catch (e) {
         const fallback = generateOfflineHeuristicFoodEstimate(query);
-        lastSimNutrients = fallback;
+        const finalGrams = userGrams > 0 ? userGrams : fallback.grams;
+        const scale = fallback.grams > 0 ? finalGrams / fallback.grams : 1;
+        lastSimNutrients = {
+          ...fallback,
+          grams: finalGrams,
+          kcal: scaleNutrientValue(fallback.kcal, scale, 2),
+          protein: scaleNutrientValue(fallback.protein, scale, 2),
+          carbs: scaleNutrientValue(fallback.carbs, scale, 2),
+          sugars: scaleNutrientValue(fallback.sugars, scale, 2),
+          fat: scaleNutrientValue(fallback.fat, scale, 2),
+          satFat: scaleNutrientValue(fallback.satFat, scale, 2),
+          fiber: scaleNutrientValue(fallback.fiber, scale, 2)
+        };
         nameInput.value = fallback.cleanName;
-        document.getElementById('sim-food-kcal').value = fallback.kcal;
+        if (gramsInput) gramsInput.value = finalGrams;
+        document.getElementById('sim-food-kcal').value = lastSimNutrients.kcal;
         updateSimulationPreview();
         showToast(e.message === 'NO_API_KEYS' ? 'Stima locale offline (configura API per AI)' : 'Stima locale applicata');
       } finally {
@@ -1891,7 +2001,8 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
 
     function commitSimulatedFood() {
       const name = document.getElementById('sim-food-name')?.value.trim() || 'Pietanza extra';
-      const kcal = Number(document.getElementById('sim-food-kcal')?.value) || 0;
+      const grams = parseExactNumber(document.getElementById('sim-food-grams')?.value, 100);
+      const kcal = parseExactNumber(document.getElementById('sim-food-kcal')?.value, 0);
       const meal = document.getElementById('sim-food-meal')?.value || 'extra';
 
       if (kcal <= 0) {
@@ -1899,30 +2010,37 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
         return;
       }
 
+      const ratio = (lastSimNutrients && parseExactNumber(lastSimNutrients.kcal, 0) > 0)
+        ? (kcal / parseExactNumber(lastSimNutrients.kcal, 1))
+        : 1;
+
       addFoodEntryToDate(appState.selectedDate, {
         name,
-        grams: lastSimNutrients?.grams || 100,
+        grams,
         kcal,
-        protein: lastSimNutrients?.protein || Math.round((kcal * 0.12) / 4),
-        carbs: lastSimNutrients?.carbs || Math.round((kcal * 0.50) / 4),
-        sugars: lastSimNutrients?.sugars || Math.round((kcal * 0.25) / 4),
-        fat: lastSimNutrients?.fat || Math.round((kcal * 0.38) / 9),
-        satFat: lastSimNutrients?.satFat || Math.round((kcal * 0.14) / 9),
-        fiber: lastSimNutrients?.fiber || 1.5,
+        protein: lastSimNutrients ? scaleNutrientValue(lastSimNutrients.protein, ratio, 2) : scaleNutrientValue(kcal * 0.12, 1 / 4, 2),
+        carbs: lastSimNutrients ? scaleNutrientValue(lastSimNutrients.carbs, ratio, 2) : scaleNutrientValue(kcal * 0.50, 1 / 4, 2),
+        sugars: lastSimNutrients ? scaleNutrientValue(lastSimNutrients.sugars, ratio, 2) : scaleNutrientValue(kcal * 0.25, 1 / 4, 2),
+        fat: lastSimNutrients ? scaleNutrientValue(lastSimNutrients.fat, ratio, 2) : scaleNutrientValue(kcal * 0.38, 1 / 9, 2),
+        satFat: lastSimNutrients ? scaleNutrientValue(lastSimNutrients.satFat, ratio, 2) : scaleNutrientValue(kcal * 0.14, 1 / 9, 2),
+        fiber: lastSimNutrients ? scaleNutrientValue(lastSimNutrients.fiber, ratio, 2) : 1.5,
         meal
       });
       lastSimNutrients = null;
       closeModal();
-      showToast(`"${name}" registrato e budget ricalcolato!`);
+      showToast(`"${name}" (${formatExactGrams(grams)}g) registrato!`);
     }
 
     /**
      * ============================================================================
-     * ADD FOOD MODAL (QUICK LIST + MANUAL CLINICAL ENTRY + AI LOOKUP)
+     * ADD & EDIT FOOD MODAL (EXACT GRAMS & NUTRIENTS PRESERVED)
      * ============================================================================
      */
 
+    let currentPresetBase = null;
+
     function openAddFoodModal(defaultMeal = 'pranzo') {
+      currentPresetBase = null;
       openModal(`
         <div class="space-y-4">
           <div class="flex items-center justify-between">
@@ -1932,12 +2050,12 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
 
           <!-- Quick Presets Horizontal Scroll -->
           <div>
-            <div class="text-[10px] font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Scelte Rapide & Sgarri Frequenti</div>
+            <div class="text-[10px] font-bold uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Scelte Rapide & Sgarri Frequenti (tocca e modifica anche i grammi esatti)</div>
             <div class="flex gap-1.5 overflow-x-auto pb-1.5">
               ${QUICK_FOODS_DB.map((item, idx) => `
-                <button type="button" onclick="fillQuickFoodPreset(${idx})" class="px-3 py-2 rounded-2xl text-left text-[11px] border shrink-0 max-w-[190px]" style="background-color: var(--bg-container-low); border-color: var(--border-subtle);">
+                <button type="button" onclick="fillQuickFoodPreset(${idx})" class="px-3 py-2 rounded-2xl text-left text-[11px] border shrink-0 max-w-[195px]" style="background-color: var(--bg-container-low); border-color: var(--border-subtle);">
                   <div class="font-bold truncate">${escapeHTML(item.name)}</div>
-                  <div class="text-[10px]" style="color: var(--primary);">${item.kcal} kcal • P:${item.protein}g Z:${item.sugars}g</div>
+                  <div class="text-[10px]" style="color: var(--primary);">${formatExactGrams(item.grams)}g • ${formatExactNutrient(item.kcal, 1)} kcal</div>
                 </button>
               `).join('')}
             </div>
@@ -1945,7 +2063,7 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
 
           <div class="space-y-2.5">
             <div class="flex gap-2">
-              <input id="add-food-name" type="text" placeholder="Nome piatto o alimento (es. 120g salmone)" class="flex-1 px-3 py-2.5 text-xs m3-input" />
+              <input id="add-food-name" type="text" placeholder="Nome piatto o alimento (es. 80g pasta integrale)" class="flex-1 px-3 py-2.5 text-xs m3-input" />
               <button type="button" id="btn-autofill-ai" onclick="autoFillFoodWithAI()" class="px-3 py-2 text-xs m3-btn-tonal shrink-0">✨ Calcola</button>
             </div>
 
@@ -1957,12 +2075,12 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
                 </select>
               </div>
               <div>
-                <label class="text-[10px] font-bold" style="color: var(--text-muted);">Porzione (g)</label>
-                <input id="add-food-grams" type="number" value="100" class="w-full px-2.5 py-2 text-xs font-bold m3-input mt-0.5" />
+                <label class="text-[10px] font-bold" style="color: var(--text-muted);">Grammatura (g)</label>
+                <input id="add-food-grams" type="number" step="any" min="0" value="80" oninput="onFoodGramsInputChanged()" class="w-full px-2.5 py-2 text-xs font-bold m3-input mt-0.5" />
               </div>
               <div>
                 <label class="text-[10px] font-bold" style="color: var(--primary);">Energia (kcal)*</label>
-                <input id="add-food-kcal" type="number" placeholder="0" class="w-full px-2.5 py-2 text-xs font-extrabold m3-input mt-0.5" />
+                <input id="add-food-kcal" type="number" step="any" min="0" placeholder="0" class="w-full px-2.5 py-2 text-xs font-extrabold m3-input mt-0.5" />
               </div>
             </div>
 
@@ -1970,23 +2088,23 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
             <div class="grid grid-cols-5 gap-1.5 pt-1">
               <div>
                 <label class="text-[9px] font-bold block text-center" style="color: var(--text-muted);">Prot (g)</label>
-                <input id="add-food-protein" type="number" step="0.1" value="0" class="w-full px-1.5 py-1.5 text-xs text-center m3-input mt-0.5" />
+                <input id="add-food-protein" type="number" step="any" min="0" value="0" class="w-full px-1.5 py-1.5 text-xs text-center m3-input mt-0.5" />
               </div>
               <div>
                 <label class="text-[9px] font-bold block text-center" style="color: var(--text-muted);">Carb (g)</label>
-                <input id="add-food-carbs" type="number" step="0.1" value="0" class="w-full px-1.5 py-1.5 text-xs text-center m3-input mt-0.5" />
+                <input id="add-food-carbs" type="number" step="any" min="0" value="0" class="w-full px-1.5 py-1.5 text-xs text-center m3-input mt-0.5" />
               </div>
               <div>
                 <label class="text-[9px] font-bold block text-center" style="color: var(--text-muted);">Zucch (g)</label>
-                <input id="add-food-sugars" type="number" step="0.1" value="0" class="w-full px-1.5 py-1.5 text-xs text-center m3-input mt-0.5" />
+                <input id="add-food-sugars" type="number" step="any" min="0" value="0" class="w-full px-1.5 py-1.5 text-xs text-center m3-input mt-0.5" />
               </div>
               <div>
                 <label class="text-[9px] font-bold block text-center" style="color: var(--text-muted);">Grassi (g)</label>
-                <input id="add-food-fat" type="number" step="0.1" value="0" class="w-full px-1.5 py-1.5 text-xs text-center m3-input mt-0.5" />
+                <input id="add-food-fat" type="number" step="any" min="0" value="0" class="w-full px-1.5 py-1.5 text-xs text-center m3-input mt-0.5" />
               </div>
               <div>
                 <label class="text-[9px] font-bold block text-center" style="color: var(--text-muted);">Fibre (g)</label>
-                <input id="add-food-fiber" type="number" step="0.1" value="0" class="w-full px-1.5 py-1.5 text-xs text-center m3-input mt-0.5" />
+                <input id="add-food-fiber" type="number" step="any" min="0" value="0" class="w-full px-1.5 py-1.5 text-xs text-center m3-input mt-0.5" />
               </div>
             </div>
           </div>
@@ -1996,9 +2114,86 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
       `);
     }
 
+    function openEditFoodModal(dateStr, entryId) {
+      const log = ensureDayLog(dateStr);
+      const entry = log.entries.find(e => e.id === entryId);
+      if (!entry) return;
+
+      currentPresetBase = {
+        grams: parseExactNumber(entry.grams, 100),
+        kcal: parseExactNumber(entry.kcal, 0),
+        protein: parseExactNumber(entry.protein, 0),
+        carbs: parseExactNumber(entry.carbs, 0),
+        sugars: parseExactNumber(entry.sugars, 0),
+        fat: parseExactNumber(entry.fat, 0),
+        satFat: parseExactNumber(entry.satFat, 0),
+        fiber: parseExactNumber(entry.fiber, 0)
+      };
+
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold">✎ Modifica Pietanza</h3>
+            <button onclick="closeModal()" class="p-1.5 rounded-full" style="background-color: var(--bg-surface-variant);">✕</button>
+          </div>
+          <p class="text-xs" style="color: var(--text-muted);">Modificando la grammatura (es. 80g), i nutrienti vengono riproporzionati con precisione decimale oppure puoi inserirli manualmente.</p>
+
+          <div class="space-y-2.5">
+            <div>
+              <label class="text-[10px] font-bold" style="color: var(--text-muted);">Nome piatto o alimento</label>
+              <input id="add-food-name" type="text" value="${escapeHTML(entry.name)}" class="w-full px-3 py-2.5 text-xs m3-input mt-0.5" />
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="text-[10px] font-bold" style="color: var(--text-muted);">Pasto</label>
+                <select id="add-food-meal" class="w-full px-2 py-2 text-xs m3-input mt-0.5">
+                  ${Object.entries(MEAL_CONFIG).map(([k, v]) => `<option value="${k}" ${(entry.meal || 'extra') === k ? 'selected' : ''}>${v.icon} ${v.label}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="text-[10px] font-bold" style="color: var(--text-muted);">Grammatura (g)</label>
+                <input id="add-food-grams" type="number" step="any" min="0" value="${parseExactNumber(entry.grams, 100)}" oninput="onFoodGramsInputChanged()" class="w-full px-2.5 py-2 text-xs font-bold m3-input mt-0.5" />
+              </div>
+              <div>
+                <label class="text-[10px] font-bold" style="color: var(--primary);">Energia (kcal)*</label>
+                <input id="add-food-kcal" type="number" step="any" min="0" value="${parseExactNumber(entry.kcal, 0)}" class="w-full px-2.5 py-2 text-xs font-extrabold m3-input mt-0.5" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-5 gap-1.5 pt-1">
+              <div>
+                <label class="text-[9px] font-bold block text-center" style="color: var(--text-muted);">Prot (g)</label>
+                <input id="add-food-protein" type="number" step="any" min="0" value="${parseExactNumber(entry.protein, 0)}" class="w-full px-1.5 py-1.5 text-xs text-center m3-input mt-0.5" />
+              </div>
+              <div>
+                <label class="text-[9px] font-bold block text-center" style="color: var(--text-muted);">Carb (g)</label>
+                <input id="add-food-carbs" type="number" step="any" min="0" value="${parseExactNumber(entry.carbs, 0)}" class="w-full px-1.5 py-1.5 text-xs text-center m3-input mt-0.5" />
+              </div>
+              <div>
+                <label class="text-[9px] font-bold block text-center" style="color: var(--text-muted);">Zucch (g)</label>
+                <input id="add-food-sugars" type="number" step="any" min="0" value="${parseExactNumber(entry.sugars, 0)}" class="w-full px-1.5 py-1.5 text-xs text-center m3-input mt-0.5" />
+              </div>
+              <div>
+                <label class="text-[9px] font-bold block text-center" style="color: var(--text-muted);">Grassi (g)</label>
+                <input id="add-food-fat" type="number" step="any" min="0" value="${parseExactNumber(entry.fat, 0)}" class="w-full px-1.5 py-1.5 text-xs text-center m3-input mt-0.5" />
+              </div>
+              <div>
+                <label class="text-[9px] font-bold block text-center" style="color: var(--text-muted);">Fibre (g)</label>
+                <input id="add-food-fiber" type="number" step="any" min="0" value="${parseExactNumber(entry.fiber, 0)}" class="w-full px-1.5 py-1.5 text-xs text-center m3-input mt-0.5" />
+              </div>
+            </div>
+          </div>
+
+          <button onclick="saveEditedFoodEntry('${dateStr}', '${entry.id}')" class="w-full py-3 text-xs m3-btn-primary">Salva Modifiche</button>
+        </div>
+      `);
+    }
+
     function fillQuickFoodPreset(idx) {
       const item = QUICK_FOODS_DB[idx];
       if (!item) return;
+      currentPresetBase = { ...item };
       document.getElementById('add-food-name').value = item.name;
       document.getElementById('add-food-meal').value = item.meal;
       document.getElementById('add-food-grams').value = item.grams;
@@ -2010,10 +2205,28 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
       document.getElementById('add-food-fiber').value = item.fiber;
     }
 
+    function onFoodGramsInputChanged() {
+      if (!currentPresetBase || currentPresetBase.grams <= 0) return;
+      const gramsRaw = document.getElementById('add-food-grams')?.value ?? '';
+      const newGrams = parseExactNumber(gramsRaw, NaN);
+      if (!Number.isFinite(newGrams) || newGrams < 0) return;
+
+      const ratio = newGrams / currentPresetBase.grams;
+      document.getElementById('add-food-kcal').value = scaleNutrientValue(currentPresetBase.kcal, ratio, 2);
+      document.getElementById('add-food-protein').value = scaleNutrientValue(currentPresetBase.protein, ratio, 2);
+      document.getElementById('add-food-carbs').value = scaleNutrientValue(currentPresetBase.carbs, ratio, 2);
+      document.getElementById('add-food-sugars').value = scaleNutrientValue(currentPresetBase.sugars, ratio, 2);
+      document.getElementById('add-food-fat').value = scaleNutrientValue(currentPresetBase.fat, ratio, 2);
+      document.getElementById('add-food-fiber').value = scaleNutrientValue(currentPresetBase.fiber, ratio, 2);
+    }
+
     async function autoFillFoodWithAI() {
       const nameEl = document.getElementById('add-food-name');
+      const gramsEl = document.getElementById('add-food-grams');
       const btn = document.getElementById('btn-autofill-ai');
       const query = nameEl?.value.trim();
+      const userGrams = parseExactNumber(gramsEl?.value, 0);
+
       if (!query) {
         showToast('Inserisci il nome del cibo da calcolare.');
         return;
@@ -2022,8 +2235,12 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
       btn.disabled = true;
       btn.textContent = '...';
       try {
+        const gramRule = userGrams > 0
+          ? `Usa ESATTAMENTE ${userGrams} grammi come porzione (non arrotondare a 50g o 100g).`
+          : `Mantieni la grammatura esatta presente nella richiesta senza arrotondarla a multipli di 50/100g.`;
+
         const res = await executeUnifiedAIRequest({
-          prompt: `Calcola i valori nutrizionali precisi (da tabelle CREA/USDA) per: "${query}". Rispondi ESCLUSIVAMENTE con un JSON valido con chiavi: {"cleanName": string, "grams": number, "kcal": number, "protein": number, "carbs": number, "sugars": number, "fat": number, "satFat": number, "fiber": number}.`,
+          prompt: `Calcola i valori nutrizionali precisi (da tabelle CREA/USDA) per: "${query}". ${gramRule} Rispondi ESCLUSIVAMENTE con un JSON valido con chiavi: {"cleanName": string, "grams": number, "kcal": number, "protein": number, "carbs": number, "sugars": number, "fat": number, "satFat": number, "fiber": number}.`,
           expectJson: true,
           jsonSchema: {
             type: 'OBJECT',
@@ -2044,25 +2261,70 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
 
         const cleaned = res.text.replace(/```json/gi, '').replace(/```/g, '').trim();
         const data = JSON.parse(cleaned);
+        const aiGrams = parseExactNumber(data.grams, 100);
+        const exactGrams = userGrams > 0 ? userGrams : aiGrams;
+        const ratio = (userGrams > 0 && aiGrams > 0) ? (userGrams / aiGrams) : 1;
+
+        const exactKcal = scaleNutrientValue(data.kcal, ratio, 2);
+        const exactProt = scaleNutrientValue(data.protein, ratio, 2);
+        const exactCarbs = scaleNutrientValue(data.carbs, ratio, 2);
+        const exactSugars = scaleNutrientValue(data.sugars, ratio, 2);
+        const exactFat = scaleNutrientValue(data.fat, ratio, 2);
+        const exactSatFat = scaleNutrientValue(data.satFat, ratio, 2);
+        const exactFiber = scaleNutrientValue(data.fiber, ratio, 2);
+
+        currentPresetBase = {
+          grams: exactGrams,
+          kcal: exactKcal,
+          protein: exactProt,
+          carbs: exactCarbs,
+          sugars: exactSugars,
+          fat: exactFat,
+          satFat: exactSatFat,
+          fiber: exactFiber
+        };
+
         nameEl.value = data.cleanName;
-        document.getElementById('add-food-grams').value = Math.round(data.grams);
-        document.getElementById('add-food-kcal').value = Math.round(data.kcal);
-        document.getElementById('add-food-protein').value = data.protein.toFixed(1);
-        document.getElementById('add-food-carbs').value = data.carbs.toFixed(1);
-        document.getElementById('add-food-sugars').value = data.sugars.toFixed(1);
-        document.getElementById('add-food-fat').value = data.fat.toFixed(1);
-        document.getElementById('add-food-fiber').value = data.fiber.toFixed(1);
-        showToast(`Valori compilati da ${res.engine}!`);
+        if (gramsEl) gramsEl.value = exactGrams;
+        document.getElementById('add-food-kcal').value = exactKcal;
+        document.getElementById('add-food-protein').value = exactProt;
+        document.getElementById('add-food-carbs').value = exactCarbs;
+        document.getElementById('add-food-sugars').value = exactSugars;
+        document.getElementById('add-food-fat').value = exactFat;
+        document.getElementById('add-food-fiber').value = exactFiber;
+        showToast(`Valori compilati da ${res.engine} (${formatExactGrams(exactGrams)}g)!`);
       } catch (e) {
         const fallback = generateOfflineHeuristicFoodEstimate(query);
+        const exactGrams = userGrams > 0 ? userGrams : fallback.grams;
+        const scale = fallback.grams > 0 ? exactGrams / fallback.grams : 1;
+
+        const exactKcal = scaleNutrientValue(fallback.kcal, scale, 2);
+        const exactProt = scaleNutrientValue(fallback.protein, scale, 2);
+        const exactCarbs = scaleNutrientValue(fallback.carbs, scale, 2);
+        const exactSugars = scaleNutrientValue(fallback.sugars, scale, 2);
+        const exactFat = scaleNutrientValue(fallback.fat, scale, 2);
+        const exactSatFat = scaleNutrientValue(fallback.satFat, scale, 2);
+        const exactFiber = scaleNutrientValue(fallback.fiber, scale, 2);
+
+        currentPresetBase = {
+          grams: exactGrams,
+          kcal: exactKcal,
+          protein: exactProt,
+          carbs: exactCarbs,
+          sugars: exactSugars,
+          fat: exactFat,
+          satFat: exactSatFat,
+          fiber: exactFiber
+        };
+
         nameEl.value = fallback.cleanName;
-        document.getElementById('add-food-grams').value = fallback.grams;
-        document.getElementById('add-food-kcal').value = fallback.kcal;
-        document.getElementById('add-food-protein').value = fallback.protein;
-        document.getElementById('add-food-carbs').value = fallback.carbs;
-        document.getElementById('add-food-sugars').value = fallback.sugars;
-        document.getElementById('add-food-fat').value = fallback.fat;
-        document.getElementById('add-food-fiber').value = fallback.fiber;
+        if (gramsEl) gramsEl.value = exactGrams;
+        document.getElementById('add-food-kcal').value = exactKcal;
+        document.getElementById('add-food-protein').value = exactProt;
+        document.getElementById('add-food-carbs').value = exactCarbs;
+        document.getElementById('add-food-sugars').value = exactSugars;
+        document.getElementById('add-food-fat').value = exactFat;
+        document.getElementById('add-food-fiber').value = exactFiber;
         showToast(e.message === 'NO_API_KEYS' ? 'Stima offline applicata (configura API nel Profilo)' : 'Stima locale applicata');
       } finally {
         btn.disabled = false;
@@ -2073,13 +2335,13 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
     function submitManualFoodEntry() {
       const name = document.getElementById('add-food-name')?.value.trim();
       const meal = document.getElementById('add-food-meal')?.value || 'pranzo';
-      const grams = Number(document.getElementById('add-food-grams')?.value) || 100;
-      const kcal = Number(document.getElementById('add-food-kcal')?.value) || 0;
-      const protein = Number(document.getElementById('add-food-protein')?.value) || 0;
-      const carbs = Number(document.getElementById('add-food-carbs')?.value) || 0;
-      const sugars = Number(document.getElementById('add-food-sugars')?.value) || 0;
-      const fat = Number(document.getElementById('add-food-fat')?.value) || 0;
-      const fiber = Number(document.getElementById('add-food-fiber')?.value) || 0;
+      const grams = parseExactNumber(document.getElementById('add-food-grams')?.value, 100);
+      const kcal = parseExactNumber(document.getElementById('add-food-kcal')?.value, 0);
+      const protein = parseExactNumber(document.getElementById('add-food-protein')?.value, 0);
+      const carbs = parseExactNumber(document.getElementById('add-food-carbs')?.value, 0);
+      const sugars = parseExactNumber(document.getElementById('add-food-sugars')?.value, 0);
+      const fat = parseExactNumber(document.getElementById('add-food-fat')?.value, 0);
+      const fiber = parseExactNumber(document.getElementById('add-food-fiber')?.value, 0);
 
       if (!name || kcal <= 0) {
         showToast('Inserisci almeno il nome della pietanza e le calorie.');
@@ -2094,12 +2356,53 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
         carbs,
         sugars,
         fat,
-        satFat: Number((fat * 0.3).toFixed(1)),
+        satFat: scaleNutrientValue(fat, 0.3, 2),
         fiber,
         meal
       });
+      currentPresetBase = null;
       closeModal();
-      showToast('Pietanza registrata!');
+      showToast(`Pietanza (${formatExactGrams(grams)}g) registrata!`);
+    }
+
+    function saveEditedFoodEntry(dateStr, entryId) {
+      const log = ensureDayLog(dateStr);
+      const idx = log.entries.findIndex(e => e.id === entryId);
+      if (idx === -1) return;
+
+      const name = document.getElementById('add-food-name')?.value.trim();
+      const meal = document.getElementById('add-food-meal')?.value || 'pranzo';
+      const grams = parseExactNumber(document.getElementById('add-food-grams')?.value, 100);
+      const kcal = parseExactNumber(document.getElementById('add-food-kcal')?.value, 0);
+      const protein = parseExactNumber(document.getElementById('add-food-protein')?.value, 0);
+      const carbs = parseExactNumber(document.getElementById('add-food-carbs')?.value, 0);
+      const sugars = parseExactNumber(document.getElementById('add-food-sugars')?.value, 0);
+      const fat = parseExactNumber(document.getElementById('add-food-fat')?.value, 0);
+      const fiber = parseExactNumber(document.getElementById('add-food-fiber')?.value, 0);
+
+      if (!name || kcal <= 0) {
+        showToast('Inserisci nome e calorie valide.');
+        return;
+      }
+
+      log.entries[idx] = {
+        ...log.entries[idx],
+        name,
+        meal,
+        grams,
+        kcal,
+        protein,
+        carbs,
+        sugars,
+        fat,
+        satFat: scaleNutrientValue(fat, 0.3, 2),
+        fiber
+      };
+      currentPresetBase = null;
+      saveState();
+      closeModal();
+      renderActiveView();
+      showToast(`Voce aggiornata (${formatExactGrams(grams)}g)!`);
     }
 
     function addFoodEntryToDate(dateStr, entryObj) {
@@ -2160,7 +2463,7 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
           <p class="text-xs" style="color: var(--text-muted);">Data: <strong>${formatDateHuman(dateStr)}</strong></p>
           <div>
             <label class="text-xs font-bold block mb-1">Peso (kg)</label>
-            <input id="quick-weight-input" type="number" step="0.1" value="${currentVal}" class="w-full px-3.5 py-3 text-base font-extrabold m3-input" />
+            <input id="quick-weight-input" type="number" step="any" min="20" max="300" value="${currentVal}" class="w-full px-3.5 py-3 text-base font-extrabold m3-input" />
           </div>
           <button onclick="saveQuickWeight('${dateStr}')" class="w-full py-3 text-xs m3-btn-primary">Salva Peso</button>
         </div>
@@ -2168,8 +2471,8 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
     }
 
     function saveQuickWeight(dateStr) {
-      const val = parseFloat(document.getElementById('quick-weight-input')?.value);
-      if (!val || val < 30 || val > 250) {
+      const val = parseExactNumber(document.getElementById('quick-weight-input')?.value, NaN);
+      if (!Number.isFinite(val) || val < 30 || val > 250) {
         showToast('Inserisci un peso valido in kg.');
         return;
       }
@@ -2181,7 +2484,7 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
       saveState();
       closeModal();
       renderActiveView();
-      showToast(`Peso registrato: ${val} kg`);
+      showToast(`Peso registrato: ${formatExactNutrient(val, 1)} kg`);
     }
 
     /**
@@ -2202,7 +2505,7 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
       const prevMonthStr = `${prevMonth.getFullYear()}-${String(prevMonth.getMonth() + 1).padStart(2, '0')}`;
       const nextMonthStr = `${nextMonth.getFullYear()}-${String(nextMonth.getMonth() + 1).padStart(2, '0')}`;
 
-      const targetKcal = Number(appState.profile.dailyTargetKcal) || 1750;
+      const targetKcal = parseExactNumber(appState.profile.dailyTargetKcal, 1750);
       const selectedDayTotals = getDayNutrientTotals(appState.selectedDate);
       const selectedDayLog = ensureDayLog(appState.selectedDate);
 
@@ -2269,7 +2572,7 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
             <div>
               <h3 class="text-sm font-extrabold capitalize">${formatDateHuman(appState.selectedDate)}</h3>
               <p class="text-xs" style="color: var(--text-muted);">
-                ${Math.round(selectedDayTotals.kcal)} / ${targetKcal} kcal • Proteine ${selectedDayTotals.protein.toFixed(0)}g • Zuccheri ${selectedDayTotals.sugars.toFixed(0)}g
+                ${formatExactNutrient(selectedDayTotals.kcal, 1)} / ${targetKcal} kcal • Proteine ${formatExactNutrient(selectedDayTotals.protein, 1)}g • Zuccheri ${formatExactNutrient(selectedDayTotals.sugars, 1)}g
               </p>
             </div>
             <button onclick="switchTab('today')" class="px-3 py-2 text-xs m3-btn-tonal shrink-0">Apri Diario</button>
@@ -2279,8 +2582,8 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
             <div class="space-y-1.5">
               ${selectedDayLog.entries.map(e => `
                 <div class="flex items-center justify-between text-xs py-1.5 px-3 rounded-xl" style="background-color: var(--bg-container-low);">
-                  <span class="truncate pr-2">${MEAL_CONFIG[e.meal]?.icon || '🍽️'} ${escapeHTML(e.name)}</span>
-                  <span class="font-bold shrink-0">${Math.round(e.kcal)} kcal</span>
+                  <span class="truncate pr-2">${MEAL_CONFIG[e.meal]?.icon || '🍽️'} ${escapeHTML(e.name)} <span class="opacity-75">(${formatExactGrams(e.grams)}g)</span></span>
+                  <span class="font-bold shrink-0">${formatExactNutrient(e.kcal, 1)} kcal</span>
                 </div>
               `).join('')}
             </div>
@@ -2297,7 +2600,7 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
 
     /**
      * ============================================================================
-     * VIEW 4: ANALYTICS & DIET CHARTS (CALORIE ADHERENCE, WEIGHT TREND, MACROS)
+     * VIEW 4: ANALYTICS & DIET CHARTS
      * ============================================================================
      */
 
@@ -2316,8 +2619,8 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
 
     function seedSampleChartData() {
       const today = getTodayISO();
-      const target = Number(appState.profile.dailyTargetKcal) || 1750;
-      const baseW = Number(appState.profile.weightKg) || 58.5;
+      const target = parseExactNumber(appState.profile.dailyTargetKcal, 1750);
+      const baseW = parseExactNumber(appState.profile.weightKg, 58.5);
       const sampleOffsets = [
         { d: -6, kcal: target - 90, p: 108, c: 175, f: 52, w: +(baseW + 0.3).toFixed(1), name: 'Giornata tipo equilibrata' },
         { d: -5, kcal: target + 210, p: 98, c: 225, f: 68, w: +(baseW + 0.4).toFixed(1), name: 'Pranzo + Fetta torta compleanno' },
@@ -2397,8 +2700,8 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
         });
       }
 
-      const avgKcal = activeDays > 0 ? Math.round(sumKcal / activeDays) : 0;
-      const targetKcal = Number(appState.profile.dailyTargetKcal) || 1750;
+      const avgKcal = activeDays > 0 ? sumKcal / activeDays : 0;
+      const targetKcal = parseExactNumber(appState.profile.dailyTargetKcal, 1750);
       const maxBarKcal = Math.max(targetKcal * 1.25, ...series.map(s => s.kcal), 2000);
 
       const weightPoints = series.filter(s => s.weight !== null);
@@ -2431,12 +2734,12 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
         <div class="grid grid-cols-2 gap-2.5">
           <div class="m3-card p-3.5">
             <div class="text-[10px] font-bold uppercase" style="color: var(--text-muted);">Media Giornaliera</div>
-            <div class="text-lg font-extrabold mt-0.5">${avgKcal} <span class="text-xs font-normal">kcal</span></div>
+            <div class="text-lg font-extrabold mt-0.5">${formatExactNutrient(avgKcal, 1)} <span class="text-xs font-normal">kcal</span></div>
             <div class="text-[11px]" style="color: ${avgKcal <= targetKcal + 50 ? 'var(--success)' : 'var(--warning)'};">Target: ${targetKcal} kcal</div>
           </div>
           <div class="m3-card p-3.5">
             <div class="text-[10px] font-bold uppercase" style="color: var(--text-muted);">Media Proteine</div>
-            <div class="text-lg font-extrabold mt-0.5">${activeDays > 0 ? Math.round(sumProt / activeDays) : 0}g <span class="text-xs font-normal">/dì</span></div>
+            <div class="text-lg font-extrabold mt-0.5">${activeDays > 0 ? formatExactNutrient(sumProt / activeDays, 1) : 0}g <span class="text-xs font-normal">/dì</span></div>
             <div class="text-[11px]" style="color: var(--text-muted);">${(activeDays > 0 ? (sumProt / activeDays / appState.profile.weightKg) : 0).toFixed(1)} g/kg peso</div>
           </div>
         </div>
@@ -2465,7 +2768,7 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
 
                 return `
                   <rect x="${x}" y="${y}" width="${barW}" height="${barH}" rx="4" fill="${fill}" />
-                  ${pt.kcal > 0 && daysCount <= 7 ? `<text x="${x + barW / 2}" y="${Math.max(10, y - 4)}" text-anchor="middle" font-size="8" font-weight="700" fill="${palette.textMain}">${Math.round(pt.kcal)}</text>` : ''}
+                  ${pt.kcal > 0 && daysCount <= 7 ? `<text x="${x + barW / 2}" y="${Math.max(10, y - 4)}" text-anchor="middle" font-size="8" font-weight="700" fill="${palette.textMain}">${formatExactNutrient(pt.kcal, 0)}</text>` : ''}
                   ${showLabel ? `<text x="${x + barW / 2}" y="145" text-anchor="middle" font-size="8.5" fill="${palette.muted}">${pt.shortLabel}</text>` : ''}
                 `;
               }).join('')}
@@ -2503,7 +2806,7 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
               </svg>
             `;
           })() : `
-            <p class="text-xs py-4 text-center" style="color: var(--text-muted);">Registra il peso in almeno 2 giorni diversi per visualizzare la curva di mantenimento (attuale: <strong>${appState.profile.weightKg} kg</strong>).</p>
+            <p class="text-xs py-4 text-center" style="color: var(--text-muted);">Registra il peso in almeno 2 giorni diversi per visualizzare la curva di mantenimento (attuale: <strong>${formatExactNutrient(appState.profile.weightKg, 1)} kg</strong>).</p>
           `}
         </section>
 
@@ -2696,7 +2999,7 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
             </div>
             <div>
               <label class="text-[10px] font-bold" style="color: var(--text-muted);">Peso attuale (kg)</label>
-              <input id="prof-weight" type="number" step="0.1" value="${p.weightKg}" class="w-full px-3 py-2 m3-input mt-0.5" />
+              <input id="prof-weight" type="number" step="any" min="20" max="300" value="${p.weightKg}" class="w-full px-3 py-2 m3-input mt-0.5" />
             </div>
           </div>
 
@@ -2715,7 +3018,7 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
               <label class="text-[10px] font-bold" style="color: var(--primary);">Tetto Calorico Giornaliero Imputato (kcal)*</label>
               <button type="button" onclick="applyCalculatedTDEE(${tdee})" class="text-[10px] font-bold underline" style="color: var(--primary);">Usa TDEE (${tdee})</button>
             </div>
-            <input id="prof-target-kcal" type="number" value="${p.dailyTargetKcal}" class="w-full px-3 py-2.5 text-sm font-extrabold m3-input mt-0.5" />
+            <input id="prof-target-kcal" type="number" step="any" min="500" max="8000" value="${p.dailyTargetKcal}" class="w-full px-3 py-2.5 text-sm font-extrabold m3-input mt-0.5" />
           </div>
 
           <button onclick="saveProfileSettings()" class="w-full py-3 text-xs m3-btn-primary">Salva Parametri Profilo</button>
@@ -2830,11 +3133,11 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
 
     function saveProfileSettings() {
       appState.profile.name = document.getElementById('prof-name').value.trim() || 'Utente';
-      appState.profile.age = Number(document.getElementById('prof-age').value) || 34;
-      appState.profile.heightCm = Number(document.getElementById('prof-height').value) || 166;
-      appState.profile.weightKg = parseFloat(document.getElementById('prof-weight').value) || 58.5;
-      appState.profile.activityFactor = parseFloat(document.getElementById('prof-activity').value) || 1.45;
-      appState.profile.dailyTargetKcal = Number(document.getElementById('prof-target-kcal').value) || 1750;
+      appState.profile.age = parseExactNumber(document.getElementById('prof-age').value, 34);
+      appState.profile.heightCm = parseExactNumber(document.getElementById('prof-height').value, 166);
+      appState.profile.weightKg = parseExactNumber(document.getElementById('prof-weight').value, 58.5);
+      appState.profile.activityFactor = parseExactNumber(document.getElementById('prof-activity').value, 1.45);
+      appState.profile.dailyTargetKcal = parseExactNumber(document.getElementById('prof-target-kcal').value, 1750);
 
       saveState();
       renderActiveView();
@@ -2886,7 +3189,7 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
 
     /**
      * ============================================================================
-     * PWA INSTALLATION (DYNAMIC MANIFEST, SERVICE WORKER & PROMPT HANDLER)
+     * PWA INSTALLATION (SERVICE WORKER & PROMPT HANDLER)
      * ============================================================================
      */
 
