@@ -313,7 +313,7 @@
     </main>
 
     <!-- Floating Action Button (+) for Rapid Entry -->
-    <button onclick="openAddFoodModal()" aria-label="Registra alimento o pasto" class="fixed right-4 bottom-28 z-30 w-14 h-14 rounded-2xl flex items-center justify-center transition-transform active:scale-90 border" style="background-color: var(--primary); color: var(--on-primary); border-color: rgba(255,255,255,0.15);">
+    <button id="fab-add-food" onclick="openAddFoodModal()" aria-label="Registra alimento o pasto" class="fixed right-4 bottom-28 z-30 w-14 h-14 rounded-2xl flex items-center justify-center transition-transform active:scale-90 border" style="background-color: var(--primary); color: var(--on-primary); border-color: rgba(255,255,255,0.15);">
       <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
         <line x1="12" y1="5" x2="12" y2="19"></line>
         <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -1023,6 +1023,11 @@ LINEE GUIDA DI RISPOSTA:
     }
 
     function updateBottomNavUI() {
+      const fab = document.getElementById('fab-add-food');
+      if (fab) {
+        fab.classList.toggle('hidden', appState.activeTab === 'ai');
+      }
+
       document.querySelectorAll('.nav-btn').forEach(btn => {
         const isTarget = btn.dataset.tab === appState.activeTab;
         const pill = btn.querySelector('.nav-pill');
