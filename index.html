@@ -8,6 +8,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="NutriBalance" />
   <meta name="description" content="NutriBalance - Bilanciamento calorico intelligente, analisi clinica dei nutrienti e AI Coach nutrizionale" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
   <title>NutriBalance • Bilanciamento Calorico & AI Coach</title>
 
   <!-- Google Fonts: Inter & Roboto -->
@@ -389,7 +392,7 @@
      */
 
     const STORAGE_KEY = 'nutribalance_pwa_v1';
-    const GEMINI_TEXT_VISION_MODEL = "gemini-2.5-flash";
+    const GEMINI_TEXT_VISION_MODEL = "gemini-3.8-flash";
     const GROQ_DEFAULT_TEXT_MODEL = "llama-3.3-70b-versatile";
     const GROQ_VISION_MODEL = "meta-llama/llama-4-scout-17b-16e-instruct";
 
@@ -469,6 +472,7 @@
         aiSettings: {
           providerMode: 'auto', // 'auto' | 'gemini' | 'groq'
           geminiApiKey: '',
+          geminiModel: GEMINI_TEXT_VISION_MODEL,
           groqApiKey: '',
           groqModel: GROQ_DEFAULT_TEXT_MODEL,
           geminiStatus: 'unconfigured', // 'unconfigured' | 'saved' | 'ok' | 'error'
@@ -662,7 +666,7 @@
       const hasGroq = Boolean(s.groqApiKey && s.groqApiKey.trim().length > 10);
 
       if (s.providerMode === 'gemini') {
-        if (hasGemini) return { label: 'Gemini 2.5 Flash', mode: 'gemini', configured: true };
+        if (hasGemini) return { label: s.geminiModel || GEMINI_TEXT_VISION_MODEL, mode: 'gemini', configured: true };
         return { label: 'Gemini non config.', mode: 'offline', configured: false };
       }
       if (s.providerMode === 'groq') {
@@ -670,7 +674,7 @@
         return { label: 'Groq non config.', mode: 'offline', configured: false };
       }
       if (hasGemini && hasGroq) return { label: 'Auto (Gemini + Groq)', mode: 'auto', configured: true };
-      if (hasGemini) return { label: 'Gemini 2.5 Flash', mode: 'gemini', configured: true };
+      if (hasGemini) return { label: s.geminiModel || GEMINI_TEXT_VISION_MODEL, mode: 'gemini', configured: true };
       if (hasGroq) return { label: 'Groq AI (Attivo)', mode: 'groq', configured: true };
       return { label: 'Modalità Offline', mode: 'offline', configured: false };
     }
@@ -679,7 +683,8 @@
       const key = (appState.aiSettings?.geminiApiKey || '').trim();
       if (!key) throw new Error('Chiave API Google Gemini non configurata.');
 
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_TEXT_VISION_MODEL}:generateContent?key=${encodeURIComponent(key)}`;
+      const selectedModel = appState.aiSettings?.geminiModel || GEMINI_TEXT_VISION_MODEL;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${encodeURIComponent(key)}`;
 
       const contents = [];
       if (history && history.length > 0 && !imageBase64) {
@@ -736,7 +741,7 @@
 
       appState.aiSettings.geminiStatus = 'ok';
       saveState();
-      return { text, engine: 'Gemini 2.5 Flash' };
+      return { text, engine: selectedModel };
     }
 
     async function fetchGroqAPI({ prompt, systemInstruction, history = [], imageBase64 = null, imageMime = 'image/jpeg', expectJson = false }) {
@@ -2208,16 +2213,87 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
      * ============================================================================
      */
 
+    function getThemeHexPalette() {
+      const themeObj = THEMES_LIST.find(t => t.id === appState.theme) || THEMES_LIST[0];
+      const isDark = appState.theme === 'dark';
+      return {
+        primary: themeObj.primary,
+        secondary: themeObj.secondary,
+        muted: isDark ? '#9BA8A1' : '#525E57',
+        textMain: isDark ? '#E4EAE6' : '#181D1A',
+        surface: isDark ? '#1A1F1D' : '#FFFFFF',
+        emptyBar: isDark ? '#2D3632' : '#DCE3DD'
+      };
+    }
+
+    function seedSampleChartData() {
+      const today = getTodayISO();
+      const target = Number(appState.profile.dailyTargetKcal) || 1750;
+      const baseW = Number(appState.profile.weightKg) || 58.5;
+      const sampleOffsets = [
+        { d: -6, kcal: target - 90, p: 108, c: 175, f: 52, w: +(baseW + 0.3).toFixed(1), name: 'Giornata tipo equilibrata' },
+        { d: -5, kcal: target + 210, p: 98, c: 225, f: 68, w: +(baseW + 0.4).toFixed(1), name: 'Pranzo + Fetta torta compleanno' },
+        { d: -4, kcal: target - 160, p: 115, c: 155, f: 48, w: +(baseW + 0.2).toFixed(1), name: 'Giornata recupero leggero' },
+        { d: -3, kcal: target - 30, p: 110, c: 185, f: 54, w: +(baseW + 0.1).toFixed(1), name: 'Turno mattina + Cena proteica' },
+        { d: -2, kcal: target + 40, p: 105, c: 195, f: 58, w: baseW, name: 'Mantenimento standard' },
+        { d: -1, kcal: target - 70, p: 112, c: 170, f: 51, w: baseW, name: 'Salmone, riso basmati e yogurt' }
+      ];
+
+      sampleOffsets.forEach(s => {
+        const iso = shiftDateISO(today, s.d);
+        const log = ensureDayLog(iso);
+        if (log.entries.length === 0) {
+          log.entries.push({
+            id: 'sample_' + iso,
+            name: s.name,
+            grams: 650,
+            kcal: s.kcal,
+            protein: s.p,
+            carbs: s.c,
+            sugars: 24,
+            fat: s.f,
+            satFat: 12,
+            fiber: 26,
+            meal: 'pranzo',
+            isSample: true
+          });
+        }
+        if (log.weight == null) {
+          log.weight = s.w;
+        }
+      });
+      saveState();
+      renderActiveView();
+      showToast('Dati dimostrativi degli ultimi 6 giorni caricati!');
+    }
+
+    function clearSampleChartData() {
+      Object.keys(appState.logs).forEach(iso => {
+        const log = appState.logs[iso];
+        if (log && Array.isArray(log.entries)) {
+          log.entries = log.entries.filter(e => !e.isSample);
+        }
+      });
+      saveState();
+      renderActiveView();
+      showToast('Dati dimostrativi rimossi.');
+    }
+
     function renderStatsView() {
       const daysCount = appState.statsRange || 7;
       const today = getTodayISO();
+      const palette = getThemeHexPalette();
       const series = [];
       let sumKcal = 0, activeDays = 0, sumProt = 0, sumCarbs = 0, sumFat = 0;
+      let hasSampleEntries = false;
 
       for (let i = daysCount - 1; i >= 0; i--) {
         const dStr = shiftDateISO(today, -i);
         const tot = getDayNutrientTotals(dStr);
         const w = appState.logs[dStr]?.weight || null;
+        if (appState.logs[dStr]?.entries?.some(e => e.isSample)) {
+          hasSampleEntries = true;
+        }
         if (tot.kcal > 0) {
           sumKcal += tot.kcal;
           sumProt += tot.protein;
@@ -2252,6 +2328,18 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
           </div>
         </div>
 
+        ${activeDays === 0 ? `
+          <div class="m3-card p-3.5 flex items-center justify-between gap-2 text-xs">
+            <span style="color: var(--text-muted);">Nessun dato storico registrato negli ultimi ${daysCount} giorni.</span>
+            <button onclick="seedSampleChartData()" class="px-3 py-1.5 text-[11px] m3-btn-tonal shrink-0">Simula dati 7g</button>
+          </div>
+        ` : (hasSampleEntries ? `
+          <div class="m3-card-tonal px-3.5 py-2 flex items-center justify-between gap-2 text-[11px]">
+            <span>Stai visualizzando anche dati dimostrativi.</span>
+            <button onclick="clearSampleChartData()" class="font-bold underline shrink-0" style="color: var(--primary);">Pulisci demo</button>
+          </div>
+        ` : '')}
+
         <div class="grid grid-cols-2 gap-2.5">
           <div class="m3-card p-3.5">
             <div class="text-[10px] font-bold uppercase" style="color: var(--text-muted);">Media Giornaliera</div>
@@ -2272,24 +2360,25 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
           </div>
 
           <div class="w-full overflow-hidden pt-2">
-            <svg viewBox="0 0 320 150" class="w-full h-40 overflow-visible">
+            <svg viewBox="0 0 320 155" width="100%" height="165" class="block w-full overflow-visible">
               ${(() => {
-                const targetY = 125 - (targetKcal / maxBarKcal) * 115;
-                return `<line x1="0" y1="${targetY}" x2="320" y2="${targetY}" stroke="var(--primary)" stroke-width="1.5" stroke-dasharray="4 3" />`;
+                const targetY = 128 - (targetKcal / maxBarKcal) * 114;
+                return `<line x1="0" y1="${targetY}" x2="320" y2="${targetY}" stroke="${palette.primary}" stroke-width="1.5" stroke-dasharray="4 3" />`;
               })()}
 
               ${series.map((pt, idx) => {
                 const slotW = 320 / series.length;
-                const barW = Math.max(4, slotW * 0.62);
+                const barW = Math.max(5, slotW * 0.62);
                 const x = idx * slotW + (slotW - barW) / 2;
-                const barH = pt.kcal > 0 ? Math.max(4, (pt.kcal / maxBarKcal) * 115) : 2;
-                const y = 125 - barH;
-                const fill = pt.kcal === 0 ? 'var(--border-subtle)' : (pt.kcal > targetKcal + 80 ? 'var(--secondary)' : 'var(--primary)');
+                const barH = pt.kcal > 0 ? Math.max(6, (pt.kcal / maxBarKcal) * 114) : 4;
+                const y = 128 - barH;
+                const fill = pt.kcal === 0 ? palette.emptyBar : (pt.kcal > targetKcal + 80 ? palette.secondary : palette.primary);
                 const showLabel = daysCount <= 7 || idx % Math.ceil(daysCount / 6) === 0;
 
                 return `
                   <rect x="${x}" y="${y}" width="${barW}" height="${barH}" rx="4" fill="${fill}" />
-                  ${showLabel ? `<text x="${x + barW / 2}" y="142" text-anchor="middle" font-size="8.5" fill="var(--text-muted)">${pt.shortLabel}</text>` : ''}
+                  ${pt.kcal > 0 && daysCount <= 7 ? `<text x="${x + barW / 2}" y="${Math.max(10, y - 4)}" text-anchor="middle" font-size="8" font-weight="700" fill="${palette.textMain}">${Math.round(pt.kcal)}</text>` : ''}
+                  ${showLabel ? `<text x="${x + barW / 2}" y="145" text-anchor="middle" font-size="8.5" fill="${palette.muted}">${pt.shortLabel}</text>` : ''}
                 `;
               }).join('')}
             </svg>
@@ -2309,19 +2398,19 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
             const span = Math.max(1, maxW - minW);
 
             const coords = weightPoints.map((pt, idx) => {
-              const x = 16 + (idx / (weightPoints.length - 1)) * 288;
-              const y = 105 - ((pt.weight - minW) / span) * 85;
+              const x = 18 + (idx / (weightPoints.length - 1)) * 284;
+              const y = 105 - ((pt.weight - minW) / span) * 80;
               return { x, y, w: pt.weight, lbl: pt.shortLabel };
             });
             const poly = coords.map(c => `${c.x},${c.y}`).join(' ');
 
             return `
-              <svg viewBox="0 0 320 125" class="w-full h-32">
-                <polyline fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${poly}" />
+              <svg viewBox="0 0 320 130" width="100%" height="135" class="block w-full">
+                <polyline fill="none" stroke="${palette.primary}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${poly}" />
                 ${coords.map(c => `
-                  <circle cx="${c.x}" cy="${c.y}" r="4" fill="var(--bg-surface)" stroke="var(--primary)" stroke-width="2.5" />
-                  <text x="${c.x}" y="${c.y - 8}" text-anchor="middle" font-size="9" font-weight="700" fill="var(--text-main)">${c.w}</text>
-                  <text x="${c.x}" y="120" text-anchor="middle" font-size="8.5" fill="var(--text-muted)">${c.lbl}</text>
+                  <circle cx="${c.x}" cy="${c.y}" r="4.5" fill="${palette.surface}" stroke="${palette.primary}" stroke-width="2.5" />
+                  <text x="${c.x}" y="${c.y - 9}" text-anchor="middle" font-size="9" font-weight="700" fill="${palette.textMain}">${c.w}</text>
+                  <text x="${c.x}" y="122" text-anchor="middle" font-size="8.5" fill="${palette.muted}">${c.lbl}</text>
                 `).join('')}
               </svg>
             `;
@@ -2333,7 +2422,10 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
         <section class="m3-card p-4 space-y-2.5">
           <h3 class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">Ripartizione Calorica Reale (${daysCount}g)</h3>
           ${(() => {
-            const totalMacroKcal = Math.max(1, sumProt * 4 + sumCarbs * 4 + sumFat * 9);
+            const totalMacroKcal = sumProt * 4 + sumCarbs * 4 + sumFat * 9;
+            if (totalMacroKcal <= 0) {
+              return `<p class="text-xs py-2 text-center" style="color: var(--text-muted);">Registra almeno un pasto per visualizzare la ripartizione dei macronutrienti.</p>`;
+            }
             const pPct = Math.round(((sumProt * 4) / totalMacroKcal) * 100);
             const cPct = Math.round(((sumCarbs * 4) / totalMacroKcal) * 100);
             const fPct = Math.max(0, 100 - pPct - cPct);
@@ -2397,7 +2489,7 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
             <label class="text-[10px] font-bold uppercase tracking-wider block mb-1" style="color: var(--text-muted);">Modalità Motore AI</label>
             <select id="ai-provider-mode" onchange="updateAIProviderMode(this.value)" class="w-full px-3 py-2.5 text-xs font-semibold m3-input">
               <option value="auto" ${ai.providerMode === 'auto' ? 'selected' : ''}>⚡ Auto (Gemini primario + fallback Groq)</option>
-              <option value="gemini" ${ai.providerMode === 'gemini' ? 'selected' : ''}>✨ Solo Google Gemini (2.5 Flash)</option>
+              <option value="gemini" ${ai.providerMode === 'gemini' ? 'selected' : ''}>✨ Solo Google Gemini</option>
               <option value="groq" ${ai.providerMode === 'groq' ? 'selected' : ''}>🚀 Solo Groq (Ultra-rapido)</option>
             </select>
           </div>
@@ -2412,8 +2504,11 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
               <input id="input-gemini-key" type="password" value="${escapeHTML(ai.geminiApiKey)}" placeholder="AIzaSy..." class="flex-1 min-w-0 px-3 py-2 text-xs m3-input" autocomplete="off" />
               <button type="button" onclick="toggleKeyVisibility('input-gemini-key', this)" class="px-2.5 py-2 text-xs rounded-xl border shrink-0" style="background-color: var(--bg-surface); border-color: var(--border-subtle);" title="Mostra/Nascondi">👁️</button>
             </div>
-            <div class="flex items-center justify-between gap-2 pt-0.5">
-              <span class="text-[10px]" style="color: var(--text-muted);">Modello: ${GEMINI_TEXT_VISION_MODEL}</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5 items-center">
+              <select id="select-gemini-model" class="px-2.5 py-1.5 text-[11px] m3-input">
+                <option value="gemini-3.8-flash" ${(ai.geminiModel || GEMINI_TEXT_VISION_MODEL) === 'gemini-3.8-flash' ? 'selected' : ''}>gemini-3.8-flash (Consigliato)</option>
+                <option value="gemini-3.5-flash-lite" ${ai.geminiModel === 'gemini-3.5-flash-lite' ? 'selected' : ''}>gemini-3.5-flash-lite (Ultra-veloce)</option>
+              </select>
               <button type="button" id="btn-test-gemini" onclick="testAIConnection('gemini')" class="px-3 py-1.5 text-[11px] m3-btn-tonal">Testa Connessione</button>
             </div>
           </div>
@@ -2568,6 +2663,7 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
 
     function saveAISettings(silent = false) {
       const gemKey = document.getElementById('input-gemini-key')?.value.trim() || '';
+      const geminiModel = document.getElementById('select-gemini-model')?.value || GEMINI_TEXT_VISION_MODEL;
       const groqKey = document.getElementById('input-groq-key')?.value.trim() || '';
       const mode = document.getElementById('ai-provider-mode')?.value || 'auto';
       const groqModel = document.getElementById('select-groq-model')?.value || GROQ_DEFAULT_TEXT_MODEL;
@@ -2580,6 +2676,7 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
       }
 
       appState.aiSettings.geminiApiKey = gemKey;
+      appState.aiSettings.geminiModel = geminiModel;
       appState.aiSettings.groqApiKey = groqKey;
       appState.aiSettings.providerMode = mode;
       appState.aiSettings.groqModel = groqModel;
@@ -2602,7 +2699,7 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
       try {
         if (provider === 'gemini') {
           await fetchGeminiAPI({ prompt: 'Rispondi solo con OK' });
-          showToast('✅ Connessione a Google Gemini 2.5 Flash riuscita!');
+          showToast(`✅ Connessione a ${appState.aiSettings.geminiModel || GEMINI_TEXT_VISION_MODEL} riuscita!`);
         } else {
           await fetchGroqAPI({ prompt: 'Rispondi solo con OK' });
           showToast('✅ Connessione a Groq AI riuscita!');
@@ -2711,35 +2808,11 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
 
     function setupPWAEnvironment() {
       try {
-        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#3B6E5C"/><path d="M256 96v320M128 184h256M128 184c-32 52-32 104 0 136 32 32 84 32 116 0M384 184c32 52 32 104 0 136-32 32-84 32-116 0M176 416h160" stroke="#FFFFFF" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`;
-        const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
-
-        const manifestObj = {
-          name: 'NutriBalance AI • Bilanciamento Calorico',
-          short_name: 'NutriBalance',
-          start_url: '.',
-          display: 'standalone',
-          background_color: '#F5F7F5',
-          theme_color: '#3B6E5C',
-          icons: [{ src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }]
-        };
-        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
-        const link = document.createElement('link');
-        link.rel = 'manifest';
-        link.href = URL.createObjectURL(manifestBlob);
-        document.head.appendChild(link);
-
         if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
-          const swCode = `
-            self.addEventListener('install', e => self.skipWaiting());
-            self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
-            self.addEventListener('fetch', e => {});
-          `;
-          const swBlob = new Blob([swCode], { type: 'application/javascript' });
-          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
         }
       } catch (err) {
-        // Ignore in sandboxed iframe environments
+        // Ignore in sandboxed preview environments
       }
     }
 
