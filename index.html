@@ -1230,7 +1230,10 @@ LINEE GUIDA DI RISPOSTA:
         <section class="space-y-2.5">
           <div class="flex items-center justify-between px-1">
             <h2 class="text-xs font-bold uppercase tracking-wider" style="color: var(--text-muted);">Diario Pasti & Ricalcolo Live</h2>
-            <button onclick="openAddFoodModal()" class="text-xs font-bold" style="color: var(--primary);">+ Aggiungi</button>
+            <div class="flex items-center gap-3">
+              ${dayLog.entries.length > 0 ? `<button onclick="openClearDayReportModal('${dateStr}')" class="text-xs font-bold" style="color: var(--danger);">🗑️ Svuota report</button>` : ''}
+              <button onclick="openAddFoodModal()" class="text-xs font-bold" style="color: var(--primary);">+ Aggiungi</button>
+            </div>
           </div>
 
           ${Object.entries(MEAL_CONFIG).map(([mealKey, meta]) => {
@@ -1274,7 +1277,7 @@ LINEE GUIDA DI RISPOSTA:
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
                           <span class="font-bold">${Math.round(entry.kcal)} kcal</span>
-                          <button onclick="deleteFoodEntry('${dateStr}', '${entry.id}')" class="p-1 rounded-lg opacity-60 hover:opacity-100" style="color: var(--danger);" title="Elimina voce">
+                          <button onclick="deleteFoodEntry('${dateStr}', '${entry.id}')" class="w-6 h-6 flex items-center justify-center rounded-lg font-bold" style="background-color: var(--secondary-container); color: var(--danger);" title="Elimina voce">
                             ✕
                           </button>
                         </div>
@@ -2111,6 +2114,33 @@ In base all'orario attuale, alle calorie già assunte oggi, al tetto calorico di
       saveState();
       renderActiveView();
       showToast('Voce rimossa dal diario.');
+    }
+
+    function openClearDayReportModal(dateStr) {
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold">🗑️ Svuota report giornaliero</h3>
+            <button onclick="closeModal()" class="p-1.5 rounded-full" style="background-color: var(--bg-surface-variant);">✕</button>
+          </div>
+          <p class="text-xs leading-relaxed" style="color: var(--text-muted);">
+            Vuoi eliminare tutte le pietanze registrate per <strong>${formatDateHuman(dateStr)}</strong>? Questa operazione azzererà il diario di questa giornata.
+          </p>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button onclick="closeModal()" class="py-2.5 text-xs font-semibold rounded-2xl border" style="border-color: var(--border-subtle);">Annulla</button>
+            <button onclick="clearDayReport('${dateStr}')" class="py-2.5 text-xs font-bold rounded-2xl" style="background-color: var(--danger); color: #FFFFFF;">Elimina tutto</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function clearDayReport(dateStr) {
+      const dayLog = ensureDayLog(dateStr);
+      dayLog.entries = [];
+      saveState();
+      closeModal();
+      renderActiveView();
+      showToast('Report giornaliero svuotato.');
     }
 
     function openQuickWeightModal(dateStr) {
