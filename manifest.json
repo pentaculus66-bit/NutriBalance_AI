@@ -1,0 +1,25 @@
+{
+  "name": "NutriBalance • Cipollina AI",
+  "short_name": "NutriBalance",
+  "description": "Bilanciamento calorico intelligente, quadro clinico nutrienti e Coach AI Cipollina",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5F7F5",
+  "theme_color": "#3B6E5C",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
