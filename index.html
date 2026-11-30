@@ -100,6 +100,16 @@
       font-weight: 700;
     }
 
+    .nav-pill-indicator {
+      width: 56px;
+      height: 30px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
+    }
+
     .pb-safe-nav {
       padding-bottom: 112px;
     }
@@ -119,9 +129,13 @@
     <header class="sticky top-0 z-30 px-4 pt-3 pb-2.5 flex items-center justify-between border-b"
             style="background-color: var(--bg-app); border-color: var(--border-subtle);">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 font-extrabold text-base"
+        <div class="w-9 h-9 rounded-2xl flex items-center justify-center shrink-0"
              style="background-color: var(--primary-container); color: var(--on-primary-container);">
-          🧅
+          <!-- Minimal Material Icon: Sparkles / Nutrition -->
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3c2.5 3.5 6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 3.5-7.5 6-11Z" />
+            <path d="M12 3v17" />
+          </svg>
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
@@ -135,13 +149,35 @@
         </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <button type="button" onclick="openRicettarioQuick()" title="Apri Ricettario 2.0"
-                class="px-2.5 py-1.5 text-xs font-bold m3-btn-tonal">
-          📖
+        <button type="button" onclick="cycleQuickTheme()" title="Cambia tema colore" aria-label="Cambia tema colore"
+                class="w-9 h-9 rounded-2xl flex items-center justify-center transition"
+                style="background-color: var(--bg-container-low); color: var(--text-main); border: 1px solid var(--border-subtle);">
+          <!-- Material Icon: Palette -->
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+            <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+            <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+            <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2Z" />
+          </svg>
         </button>
-        <button type="button" onclick="setActiveTab('profile')" title="Impostazioni e API"
-                class="px-2.5 py-1.5 text-xs font-bold m3-card">
-          ⚙️
+        <button type="button" onclick="openRicettarioQuick()" title="Apri Ricettario 2.0" aria-label="Apri Ricettario 2.0"
+                class="w-9 h-9 rounded-2xl flex items-center justify-center transition"
+                style="background-color: var(--primary-container); color: var(--on-primary-container);">
+          <!-- Material Icon: Menu Book -->
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+          </svg>
+        </button>
+        <button id="header-settings-btn" type="button" onclick="setActiveTab('profile')" title="Profilo e Impostazioni" aria-label="Profilo e Impostazioni"
+                class="w-9 h-9 rounded-2xl flex items-center justify-center transition"
+                style="background-color: var(--bg-surface); color: var(--text-main); border: 1px solid var(--border-subtle);">
+          <!-- Material Icon: Settings -->
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+          </svg>
         </button>
       </div>
     </header>
@@ -149,41 +185,70 @@
     <!-- Main Content Container -->
     <main id="main-content" class="flex-1 px-4 pt-3 pb-safe-nav space-y-4"></main>
 
-    <!-- Floating Action Button (+): alzato in basso e nascosto nella scheda Cipollina -->
+    <!-- Floating Action Button (+): rialzato in basso e nascosto nella scheda Cipollina -->
     <button id="fab-add-meal" type="button" onclick="openAddMealModal()" aria-label="Aggiungi pietanza"
-            class="fixed right-4 bottom-28 z-30 w-14 h-14 rounded-2xl shadow-lg flex items-center justify-center text-2xl font-bold transition-transform active:scale-95"
+            class="fixed right-4 bottom-28 z-30 w-14 h-14 rounded-2xl shadow-lg flex items-center justify-center transition-transform active:scale-95"
             style="background-color: var(--primary); color: var(--on-primary);">
-      +
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 5v14" />
+        <path d="M5 12h14" />
+      </svg>
     </button>
 
-    <!-- Bottom Navigation Bar -->
+    <!-- Bottom Navigation Bar: 4 voci Material Design 3 con pillola indicatrice -->
     <nav class="fixed bottom-0 left-0 right-0 z-30 border-t"
          style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
-      <div class="max-w-2xl mx-auto grid grid-cols-5 px-1 py-1.5">
+      <div class="max-w-2xl mx-auto grid grid-cols-4 px-2 py-2">
         <button type="button" data-tab="today" onclick="setActiveTab('today')"
-                class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold">
-          <span class="text-base leading-none mb-0.5">⚖️</span>
+                class="nav-btn flex flex-col items-center justify-center gap-1 py-1 text-[11px] font-bold">
+          <span class="nav-pill-indicator">
+            <!-- Material Icon: Restaurant / Bowl -->
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12h18a9 9 0 0 1-18 0Z" />
+              <path d="M7 20h10" />
+              <path d="M8 7c0-1 .5-2 1.5-2S11 6 11 7" />
+              <path d="M13 7c0-1 .5-2 1.5-2S16 6 16 7" />
+            </svg>
+          </span>
           <span>Oggi</span>
         </button>
         <button type="button" data-tab="coach" onclick="setActiveTab('coach')"
-                class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold">
-          <span class="text-base leading-none mb-0.5">🧅</span>
+                class="nav-btn flex flex-col items-center justify-center gap-1 py-1 text-[11px] font-bold">
+          <span class="nav-pill-indicator">
+            <!-- Material Icon: Auto Awesome / Sparkles -->
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
+              <path d="M20 3v4" />
+              <path d="M22 5h-4" />
+            </svg>
+          </span>
           <span>Cipollina</span>
         </button>
-        <button type="button" data-tab="calendar" onclick="setActiveTab('calendar')"
-                class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold">
-          <span class="text-base leading-none mb-0.5">📅</span>
+        <button type="button" data-tab="history" onclick="setActiveTab('history')"
+                class="nav-btn flex flex-col items-center justify-center gap-1 py-1 text-[11px] font-bold">
+          <span class="nav-pill-indicator">
+            <!-- Material Icon: Calendar Today -->
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="3" />
+              <path d="M16 2v4" />
+              <path d="M8 2v4" />
+              <path d="M3 10h18" />
+            </svg>
+          </span>
           <span>Storico</span>
         </button>
         <button type="button" data-tab="charts" onclick="setActiveTab('charts')"
-                class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold">
-          <span class="text-base leading-none mb-0.5">📈</span>
+                class="nav-btn flex flex-col items-center justify-center gap-1 py-1 text-[11px] font-bold">
+          <span class="nav-pill-indicator">
+            <!-- Material Icon: Bar Chart -->
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 3v18h18" />
+              <path d="M8 17v-5" />
+              <path d="M13 17V8" />
+              <path d="M18 17v-9" />
+            </svg>
+          </span>
           <span>Grafici</span>
-        </button>
-        <button type="button" data-tab="profile" onclick="setActiveTab('profile')"
-                class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold">
-          <span class="text-base leading-none mb-0.5">🩺</span>
-          <span>Profilo</span>
         </button>
       </div>
     </nav>
@@ -206,10 +271,11 @@
     const STORAGE_KEY = 'nutribalance_cipollina_state_v1';
     const RICETTARIO_URL_KEY = 'nutribalance_ricettario_url';
     const MAX_NEXT_DAY_COMPENSATION = 250; // Compensazione dolce limitata al massimo a 250 kcal
+    const DEFAULT_GROQ_MODEL = 'meta-llama/llama-4-scout-17b-16e-instruct';
 
     const THEMES = {
       sage: {
-        name: 'Salvia Material',
+        name: 'Salvia Clinica',
         swatches: ['#3B6E5C', '#CBEAD9', '#B8634B'],
         vars: {
           '--bg-app': '#F5F7F5',
@@ -229,7 +295,7 @@
         }
       },
       lavender: {
-        name: 'Lavanda Flat',
+        name: 'Lavanda Soft',
         swatches: ['#5A528A', '#E3DFFB', '#A45A7A'],
         vars: {
           '--bg-app': '#F6F5FA',
@@ -248,28 +314,8 @@
           '--border-subtle': '#DDD9EB'
         }
       },
-      terracotta: {
-        name: 'Terracotta Calda',
-        swatches: ['#9C4A33', '#FADCD2', '#3D6B5E'],
-        vars: {
-          '--bg-app': '#FAF6F4',
-          '--bg-surface': '#FFFFFF',
-          '--bg-container-low': '#F4ECE8',
-          '--bg-surface-variant': '#EADCD5',
-          '--primary': '#9C4A33',
-          '--primary-container': '#FADCD2',
-          '--on-primary': '#FFFFFF',
-          '--on-primary-container': '#361107',
-          '--secondary': '#3D6B5E',
-          '--secondary-container': '#CBE8DF',
-          '--on-secondary-container': '#0D261F',
-          '--text-main': '#241B18',
-          '--text-muted': '#695953',
-          '--border-subtle': '#E6D6CF'
-        }
-      },
       ocean: {
-        name: 'Oceano Clinico',
+        name: 'Oceano Calmo',
         swatches: ['#25637A', '#D2ECF5', '#B5693A'],
         vars: {
           '--bg-app': '#F3F7F9',
@@ -288,8 +334,28 @@
           '--border-subtle': '#D3E0E8'
         }
       },
+      terracotta: {
+        name: 'Pesca Calda',
+        swatches: ['#9C4A33', '#FADCD2', '#3D6B5E'],
+        vars: {
+          '--bg-app': '#FAF6F4',
+          '--bg-surface': '#FFFFFF',
+          '--bg-container-low': '#F4ECE8',
+          '--bg-surface-variant': '#EADCD5',
+          '--primary': '#9C4A33',
+          '--primary-container': '#FADCD2',
+          '--on-primary': '#FFFFFF',
+          '--on-primary-container': '#361107',
+          '--secondary': '#3D6B5E',
+          '--secondary-container': '#CBE8DF',
+          '--on-secondary-container': '#0D261F',
+          '--text-main': '#241B18',
+          '--text-muted': '#695953',
+          '--border-subtle': '#E6D6CF'
+        }
+      },
       dark: {
-        name: 'Notte Dark Mode',
+        name: 'Notte Profonda',
         swatches: ['#74C6A8', '#1D3B31', '#E5957E'],
         vars: {
           '--bg-app': '#101513',
@@ -342,7 +408,6 @@
       return dt.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' });
     }
 
-    // Preserva valori decimali esatti senza arrotondamenti forzati a interi o a 100g
     function parseExactNumber(val, fallback = 0) {
       if (val === '' || val === null || val === undefined) return fallback;
       const normalized = String(val).trim().replace(',', '.');
@@ -438,14 +503,13 @@
           geminiApiKey: '',
           geminiModel: 'gemini-3-flash-preview',
           groqApiKey: '',
-          groqModel: 'meta-llama/llama-4-scout-17b-16e-instruct',
+          groqModel: DEFAULT_GROQ_MODEL,
           groqAvailableModels: [
-            'meta-llama/llama-4-scout-17b-16e-instruct',
-            'llama-3.3-70b-versatile',
+            DEFAULT_GROQ_MODEL,
+            'meta-llama/llama-4-maverick-17b-128e-instruct',
             'llama-3.1-8b-instant'
           ]
         },
-        // Mappa data ISO -> { entries: [...], weightKg?: number, simulatedEntries: [...] }
         days: {
           [today]: {
             entries: [],
@@ -468,20 +532,30 @@
       return modelName;
     }
 
+    function migrateGroqModel(modelName) {
+      if (!modelName || modelName === 'llama-3.3-70b-versatile') {
+        return DEFAULT_GROQ_MODEL;
+      }
+      return modelName;
+    }
+
     function loadState() {
       const def = createDefaultState();
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return def;
         const parsed = JSON.parse(raw);
+        const migratedTab = parsed.activeTab === 'calendar' ? 'history' : (parsed.activeTab || 'today');
         const merged = {
           ...def,
           ...parsed,
+          activeTab: migratedTab,
           profile: { ...def.profile, ...(parsed.profile || {}) },
           aiSettings: {
             ...def.aiSettings,
             ...(parsed.aiSettings || {}),
-            geminiModel: migrateGeminiModel(parsed.aiSettings?.geminiModel)
+            geminiModel: migrateGeminiModel(parsed.aiSettings?.geminiModel),
+            groqModel: migrateGroqModel(parsed.aiSettings?.groqModel)
           },
           days: parsed.days && typeof parsed.days === 'object' ? parsed.days : def.days,
           chatHistory: Array.isArray(parsed.chatHistory) && parsed.chatHistory.length > 0
@@ -528,7 +602,7 @@
     function openRicettarioQuick() {
       const url = getRicettarioUrl();
       if (!url) {
-        showToast('Imposta prima l\'URL di Ricettario 2.0 nella scheda Profilo.');
+        showToast('Imposta prima l\'URL di Ricettario 2.0 nelle impostazioni.');
         setActiveTab('profile');
         return;
       }
@@ -550,17 +624,46 @@
       saveState();
     }
 
+    function cycleQuickTheme() {
+      const keys = Object.keys(THEMES);
+      const currentIdx = keys.indexOf(appState.theme);
+      const nextKey = keys[(currentIdx + 1) % keys.length];
+      applyTheme(nextKey);
+      renderActiveView();
+      showToast(`Tema attivo: ${THEMES[nextKey].name}`);
+    }
+
     function updateBottomNavUI() {
+      const activeTab = appState.activeTab === 'calendar' ? 'history' : appState.activeTab;
+
       document.querySelectorAll('.nav-btn').forEach(btn => {
-        const isActive = btn.dataset.tab === appState.activeTab;
-        btn.style.backgroundColor = isActive ? 'var(--primary-container)' : 'transparent';
-        btn.style.color = isActive ? 'var(--on-primary-container)' : 'var(--text-muted)';
+        const isActive = btn.dataset.tab === activeTab;
+        const pill = btn.querySelector('.nav-pill-indicator');
+        btn.style.color = isActive ? 'var(--primary)' : 'var(--text-muted)';
+        if (pill) {
+          pill.style.backgroundColor = isActive ? 'var(--primary-container)' : 'transparent';
+          pill.style.color = isActive ? 'var(--on-primary-container)' : 'var(--text-muted)';
+        }
       });
+
+      // Evidenzia il pulsante ingranaggio in alto quando si è nella vista Profilo
+      const settingsBtn = document.getElementById('header-settings-btn');
+      if (settingsBtn) {
+        if (activeTab === 'profile') {
+          settingsBtn.style.backgroundColor = 'var(--primary-container)';
+          settingsBtn.style.color = 'var(--on-primary-container)';
+          settingsBtn.style.borderColor = 'var(--primary)';
+        } else {
+          settingsBtn.style.backgroundColor = 'var(--bg-surface)';
+          settingsBtn.style.color = 'var(--text-main)';
+          settingsBtn.style.borderColor = 'var(--border-subtle)';
+        }
+      }
 
       // Nascondi FAB nella scheda Cipollina così non copre la barra di scrittura
       const fab = document.getElementById('fab-add-meal');
       if (fab) {
-        if (appState.activeTab === 'coach') {
+        if (activeTab === 'coach') {
           fab.classList.add('hidden');
         } else {
           fab.classList.remove('hidden');
@@ -569,7 +672,7 @@
     }
 
     function setActiveTab(tabName) {
-      appState.activeTab = tabName;
+      appState.activeTab = tabName === 'calendar' ? 'history' : tabName;
       saveState();
       updateBottomNavUI();
       renderActiveView();
@@ -589,7 +692,6 @@
       renderActiveView();
     }
 
-    // Calcola compensazione dolce (max 250 kcal) proveniente dal giorno precedente
     function getCarryoverCompensationForDate(isoDate) {
       const prevDate = addDaysISO(isoDate, -1);
       const prevDay = appState.days[prevDate];
@@ -667,11 +769,12 @@
 
       updateBottomNavUI();
 
-      switch (appState.activeTab) {
+      const tab = appState.activeTab === 'calendar' ? 'history' : appState.activeTab;
+      switch (tab) {
         case 'coach':
           main.innerHTML = renderCoachView();
           break;
-        case 'calendar':
+        case 'history':
           main.innerHTML = renderCalendarView();
           break;
         case 'charts':
@@ -1066,7 +1169,7 @@
       }
       const aiInfo = getActiveAIStatusInfo();
       if (!aiInfo.configured) {
-        showToast('Configura prima una API Key (Gemini o Groq) nel Profilo.');
+        showToast('Configura prima una API Key (Gemini o Groq) nelle impostazioni.');
         return;
       }
 
@@ -1132,7 +1235,6 @@
       renderActiveView();
     }
 
-    // Modifica voce esistente con ricalcolo proporzionale esatto al variare della grammatura
     function openEditMealModal(iso, index, isSim) {
       const dayRec = ensureDayRecord(iso);
       const targetArr = isSim ? dayRec.simulatedEntries : dayRec.entries;
@@ -1270,8 +1372,12 @@
         <!-- Banner Stato Cipollina -->
         <div class="m3-card p-3.5 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-xl shrink-0"
-                 style="background-color: var(--secondary-container);">🧅</div>
+            <div class="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+                 style="background-color: var(--secondary-container); color: var(--on-secondary-container);">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z" />
+              </svg>
+            </div>
             <div class="min-w-0">
               <div class="text-sm font-extrabold">Cipollina • Assistente Clinico</div>
               <div class="text-[11px] truncate" style="color: var(--text-muted);">${escapeHTML(aiInfo.detailLabel)}</div>
@@ -1510,7 +1616,7 @@
     }
 
     // =========================================================================
-    // MOTORE AI UNIFICATO: GOOGLE GEMINI + GROQ
+    // MOTORE AI UNIFICATO: GOOGLE GEMINI + GROQ (CON AUTO-DISCOVERY MODELLI)
     // =========================================================================
     function getActiveAIStatusInfo() {
       const gemKey = (appState.aiSettings.geminiApiKey || '').trim();
@@ -1520,12 +1626,12 @@
       if (strat === 'gemini') {
         return gemKey
           ? { configured: true, shortLabel: 'Gemini attivo', detailLabel: `Gemini (${appState.aiSettings.geminiModel})` }
-          : { configured: false, shortLabel: 'Gemini non configurato', detailLabel: 'Inserisci API Key Gemini in Profilo' };
+          : { configured: false, shortLabel: 'Gemini non configurato', detailLabel: 'Inserisci API Key Gemini nelle impostazioni' };
       }
       if (strat === 'groq') {
         return groqKey
           ? { configured: true, shortLabel: 'Groq attivo', detailLabel: `Groq (${appState.aiSettings.groqModel})` }
-          : { configured: false, shortLabel: 'Groq non configurato', detailLabel: 'Inserisci API Key Groq in Profilo' };
+          : { configured: false, shortLabel: 'Groq non configurato', detailLabel: 'Inserisci API Key Groq nelle impostazioni' };
       }
       if (gemKey && groqKey) {
         return { configured: true, shortLabel: 'Gemini + Groq Auto', detailLabel: `Primario: ${appState.aiSettings.geminiModel} • Fallback: Groq` };
@@ -1536,7 +1642,7 @@
       if (groqKey) {
         return { configured: true, shortLabel: 'Groq attivo', detailLabel: `Groq (${appState.aiSettings.groqModel})` };
       }
-      return { configured: false, shortLabel: 'API non impostate', detailLabel: 'Configura Gemini e/o Groq in Profilo' };
+      return { configured: false, shortLabel: 'API non impostate', detailLabel: 'Configura Gemini e/o Groq nelle impostazioni' };
     }
 
     async function fetchWithBackoff(url, options, maxRetries = 2) {
@@ -1599,10 +1705,54 @@
       return { text, engine: `Gemini (${model})` };
     }
 
-    async function callGroqProvider({ prompt, imageBase64, imageMimeType, expectJson }) {
-      const apiKey = (appState.aiSettings.groqApiKey || '').trim();
-      if (!apiKey) throw new Error('Chiave API Groq mancante.');
-      const model = (appState.aiSettings.groqModel || 'meta-llama/llama-4-scout-17b-16e-instruct').trim();
+    function filterActiveGroqChatModels(rawModelsList) {
+      const excludedPatterns = ['whisper', 'tts', 'playai', 'guard', 'safeguard', 'orpheus', 'embedding', 'moderation'];
+      const ids = (rawModelsList || [])
+        .map(m => (typeof m === 'string' ? m : m?.id))
+        .filter(Boolean)
+        .filter(id => {
+          const low = id.toLowerCase();
+          return !excludedPatterns.some(pat => low.includes(pat));
+        });
+
+      // Dai priorità ai modelli vision/llama-4 e llama-3 più recenti
+      return ids.sort((a, b) => {
+        const score = (id) => {
+          const l = id.toLowerCase();
+          if (l.includes('llama-4-scout')) return 1;
+          if (l.includes('llama-4')) return 2;
+          if (l.includes('llama-3.3') || l.includes('llama-3.1')) return 3;
+          if (l.includes('qwen') || l.includes('gemma')) return 4;
+          return 5;
+        };
+        return score(a) - score(b);
+      });
+    }
+
+    async function fetchAndSyncGroqModels(apiKey) {
+      const modelsResp = await fetch('https://api.groq.com/openai/v1/models', {
+        method: 'GET',
+        headers: { 'Authorization': `Bearer ${apiKey}` }
+      });
+      const modelsData = await modelsResp.json().catch(() => ({}));
+      if (!modelsResp.ok) {
+        throw new Error(`Groq (${modelsResp.status}): ${modelsData.error?.message || 'Chiave API non valida o non autorizzata'}`);
+      }
+
+      const activeChatModels = filterActiveGroqChatModels(modelsData.data || []);
+      if (activeChatModels.length === 0) {
+        throw new Error('Nessun modello chat/vision attivo trovato su questo account Groq.');
+      }
+
+      appState.aiSettings.groqAvailableModels = activeChatModels;
+      if (!activeChatModels.includes(appState.aiSettings.groqModel)) {
+        appState.aiSettings.groqModel = activeChatModels[0];
+      }
+      saveState();
+      return activeChatModels;
+    }
+
+    async function executeGroqCompletion(apiKey, model, { prompt, imageBase64, imageMimeType, expectJson }) {
       const url = 'https://api.groq.com/openai/v1/chat/completions';
 
       let userContent;
@@ -1643,6 +1793,28 @@
       });
 
       const data = await resp.json().catch(() => ({}));
+      return { resp, data };
+    }
+
+    async function callGroq(opts) {
+      const apiKey = (appState.aiSettings.groqApiKey || '').trim();
+      if (!apiKey) throw new Error('Chiave API Groq mancante.');
+      let model = migrateGroqModel((appState.aiSettings.groqModel || DEFAULT_GROQ_MODEL).trim());
+
+      let { resp, data } = await executeGroqCompletion(apiKey, model, opts);
+
+      // Se il modello restituisce HTTP 404 (non trovato/ritirato), aggiorna automaticamente da /models e riprova
+      if (resp.status === 404) {
+        const availableModels = await fetchAndSyncGroqModels(apiKey);
+        const fallbackModel = availableModels[0];
+        if (fallbackModel && fallbackModel !== model) {
+          model = fallbackModel;
+          appState.aiSettings.groqModel = fallbackModel;
+          saveState();
+          ({ resp, data } = await executeGroqCompletion(apiKey, model, opts));
+        }
+      }
+
       if (!resp.ok) {
         throw new Error(`Groq (${resp.status}): ${data.error?.message || 'Errore richiesta'}`);
       }
@@ -1657,29 +1829,28 @@
       const hasGroq = Boolean((appState.aiSettings.groqApiKey || '').trim());
 
       if (!hasGem && !hasGroq) {
-        throw new Error('Nessuna API Key configurata. Vai su Profilo per inserire Gemini e/o Groq.');
+        throw new Error('Nessuna API Key configurata. Tocca l\'ingranaggio in alto per inserire Gemini e/o Groq.');
       }
 
       if (strat === 'gemini') {
         return await callGeminiProvider(opts);
       }
       if (strat === 'groq') {
-        return await callGroqProvider(opts);
+        return await callGroq(opts);
       }
 
-      // Strategia 'auto': Gemini primario con fallback automatico su Groq
       if (hasGem) {
         try {
           return await callGeminiProvider(opts);
         } catch (gemErr) {
           if (hasGroq) {
-            const groqRes = await callGroqProvider(opts);
+            const groqRes = await callGroq(opts);
             return { ...groqRes, engine: `${groqRes.engine} [fallback]` };
           }
           throw gemErr;
         }
       }
-      return await callGroqProvider(opts);
+      return await callGroq(opts);
     }
 
     // =========================================================================
@@ -1700,7 +1871,7 @@
       const { year, month } = calendarCursor;
       const firstDay = new Date(year, month, 1);
       const lastDay = new Date(year, month + 1, 0);
-      const startWeekday = (firstDay.getDay() + 6) % 7; // 0 = Lun
+      const startWeekday = (firstDay.getDay() + 6) % 7;
       const daysInMonth = lastDay.getDate();
       const target = parseExactNumber(appState.profile.dailyTargetKcal, 1850);
       const monthTitle = firstDay.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
@@ -1852,7 +2023,6 @@
 
       const targetY = 135 - Math.round((target / maxKcal) * 110);
 
-      // Curva Peso
       const weights = series.map(s => parseExactNumber(s.weight, 60));
       const minW = Math.min(...weights) - 0.5;
       const maxW = Math.max(...weights) + 0.5;
@@ -1874,7 +2044,6 @@
         `;
       }).join('');
 
-      // Macro 7 giorni
       const totMacro = series.reduce((acc, s) => ({
         p: acc.p + s.protein,
         c: acc.c + s.carbs,
@@ -1951,12 +2120,23 @@
       const ricUrl = getRicettarioUrl();
       const groqModels = Array.isArray(ai.groqAvailableModels) && ai.groqAvailableModels.length > 0
         ? ai.groqAvailableModels
-        : ['meta-llama/llama-4-scout-17b-16e-instruct', 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant'];
+        : [DEFAULT_GROQ_MODEL, 'meta-llama/llama-4-maverick-17b-128e-instruct', 'llama-3.1-8b-instant'];
 
       return `
+        <!-- Intestazione Profilo & Impostazioni -->
+        <div class="m3-card p-3.5 flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold">Profilo Clinico & Impostazioni</h2>
+            <p class="text-[11px]" style="color: var(--text-muted);">Parametri antropometrici, skin Material You, API AI e backup</p>
+          </div>
+          <button type="button" onclick="setActiveTab('today')" class="px-3 py-1.5 text-xs font-bold m3-btn-tonal shrink-0">
+            ← Oggi
+          </button>
+        </div>
+
         <!-- Dati Antropometrici e Tetto Calorico -->
         <div class="m3-card p-4 space-y-3">
-          <h2 class="text-sm font-extrabold">🩺 Dati Clinici & Mantenimento</h2>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--primary);">🩺 Dati Clinici & Mantenimento</h3>
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="text-[10px] font-bold" style="color: var(--text-muted);">Nome</label>
@@ -1986,7 +2166,7 @@
 
         <!-- Temi / Skin Material You -->
         <div class="m3-card p-4 space-y-2.5">
-          <h2 class="text-sm font-extrabold">🎨 Tema & Skin Material You</h2>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--primary);">🎨 Tema & Skin Material You</h3>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
             ${Object.entries(THEMES).map(([key, t]) => {
               const active = appState.theme === key;
@@ -2007,7 +2187,7 @@
         <!-- Configurazione API Keys Gemini & Groq -->
         <div class="m3-card p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
-            <h2 class="text-sm font-extrabold">⚡ Motore AI: Gemini & Groq</h2>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--primary);">⚡ Motore AI: Gemini & Groq</h3>
             <select id="ai-strategy" onchange="saveAISettingsQuiet()" class="px-2.5 py-1.5 text-xs font-bold m3-input">
               <option value="auto" ${ai.strategy === 'auto' ? 'selected' : ''}>Auto (Gemini + Groq)</option>
               <option value="gemini" ${ai.strategy === 'gemini' ? 'selected' : ''}>Solo Gemini</option>
@@ -2060,7 +2240,7 @@
               <select id="groq-model" class="flex-1 min-w-0 px-3 py-2 text-xs font-semibold m3-input">
                 ${groqModels.map(m => `<option value="${escapeHTML(m)}" ${ai.groqModel === m ? 'selected' : ''}>${escapeHTML(m)}</option>`).join('')}
               </select>
-              <button type="button" onclick="testGroqConnection()" class="px-3 py-2 text-xs m3-btn-tonal shrink-0">
+              <button type="button" onclick="testGroq()" class="px-3 py-2 text-xs m3-btn-tonal shrink-0">
                 Testa Groq
               </button>
             </div>
@@ -2074,7 +2254,7 @@
 
         <!-- Integrazione Bidirezionale Ricettario 2.0 -->
         <div class="m3-card p-4 space-y-2.5">
-          <h2 class="text-sm font-extrabold">📖 Integrazione Ricettario 2.0</h2>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--primary);">📖 Integrazione Ricettario 2.0</h3>
           <p class="text-[11px]" style="color: var(--text-muted);">
             Collega l'URL di Ricettario 2.0 per inviare piatti/ricette e ricevere automaticamente pietanze tramite parametri URL o hash.
           </p>
@@ -2093,7 +2273,7 @@
 
         <!-- Backup & Ripristino JSON -->
         <div class="m3-card p-4 space-y-2.5">
-          <h2 class="text-sm font-extrabold">💾 Backup & Ripristino Dati (JSON)</h2>
+          <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--primary);">💾 Backup & Ripristino Dati (JSON)</h3>
           <div class="grid grid-cols-2 gap-2">
             <button type="button" onclick="exportBackupJSON()" class="py-2.5 text-xs m3-btn-tonal">
               ⬇️ Esporta JSON
@@ -2164,7 +2344,7 @@
       }
     }
 
-    async function testGroqConnection() {
+    async function testGroq() {
       saveAISettingsQuiet();
       const resBox = document.getElementById('groq-test-result');
       const apiKey = (appState.aiSettings.groqApiKey || '').trim();
@@ -2175,34 +2355,23 @@
 
       if (resBox) resBox.textContent = 'Verifica chiave e recupero modelli attivi su Groq...';
       try {
-        const modelsResp = await fetch('https://api.groq.com/openai/v1/models', {
-          headers: { 'Authorization': `Bearer ${apiKey}` }
-        });
-        const modelsData = await modelsResp.json().catch(() => ({}));
-        if (!modelsResp.ok) {
-          throw new Error(`Groq (${modelsResp.status}): ${modelsData.error?.message || 'Chiave o accesso non valido'}`);
-        }
+        const activeChatModels = await fetchAndSyncGroqModels(apiKey);
+        const selectedModel = appState.aiSettings.groqModel;
 
-        const fetchedIds = Array.isArray(modelsData.data)
-          ? modelsData.data.map(m => m.id).filter(Boolean)
-          : [];
+        // Verifica anche una chiamata chat reale con il modello attivo selezionato
+        const out = await callGroq({ prompt: 'Rispondi solo con OK.' });
 
-        if (fetchedIds.length > 0) {
-          appState.aiSettings.groqAvailableModels = fetchedIds;
-          if (!fetchedIds.includes(appState.aiSettings.groqModel)) {
-            const preferred = fetchedIds.find(id => id.includes('scout') || id.includes('llama')) || fetchedIds[0];
-            appState.aiSettings.groqModel = preferred;
-          }
-          saveState();
+        // Aggiorna dinamicamente il <select id="groq-model"> e il messaggio di esito
+        const selectEl = document.getElementById('groq-model');
+        if (selectEl) {
+          selectEl.innerHTML = activeChatModels
+            .map(m => `<option value="${escapeHTML(m)}" ${appState.aiSettings.groqModel === m ? 'selected' : ''}>${escapeHTML(m)}</option>`)
+            .join('');
         }
-
-        const out = await callGroqProvider({ prompt: 'Rispondi solo con OK.' });
-        renderActiveView();
-        const updatedBox = document.getElementById('groq-test-result');
-        if (updatedBox) {
-          updatedBox.textContent = `✅ Connesso (${fetchedIds.length} modelli rilevati): ${out.engine}`;
+        if (resBox) {
+          resBox.textContent = `✅ Connesso (${activeChatModels.length} modelli chat/vision attivi): ${out.engine}`;
         }
-        showToast('Connessione Groq riuscita!');
+        showToast(`Groq connesso! Modello attivo: ${selectedModel}`);
       } catch (err) {
         if (resBox) resBox.textContent = `❌ ${err.message}`;
         showToast('Errore connessione Groq');
@@ -2256,11 +2425,13 @@
           appState = {
             ...createDefaultState(),
             ...restored,
+            activeTab: restored.activeTab === 'calendar' ? 'history' : (restored.activeTab || 'today'),
             profile: { ...createDefaultState().profile, ...(restored.profile || {}) },
             aiSettings: {
               ...createDefaultState().aiSettings,
               ...(restored.aiSettings || {}),
-              geminiModel: migrateGeminiModel(restored.aiSettings?.geminiModel)
+              geminiModel: migrateGeminiModel(restored.aiSettings?.geminiModel),
+              groqModel: migrateGroqModel(restored.aiSettings?.groqModel)
             }
           };
           if (parsed.ricettarioUrl) {
@@ -2730,7 +2901,7 @@
     }
 
     // =========================================================================
-    // REGISTRAZIONE SICURA SERVICE WORKER (SENZA FALLIRE SU file://)
+    // REGISTRAZIONE SICURA SERVICE WORKER
     // =========================================================================
     function setupPWAEnvironment() {
       if (!('serviceWorker' in navigator)) return;
@@ -2740,9 +2911,7 @@
       if (!isSecureContextOrigin) return;
 
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {
-          // Ignora silenziosamente se il service worker non è servito dalla stessa origine
-        });
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
     }
 
