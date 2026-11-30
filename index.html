@@ -2459,7 +2459,19 @@
     function openExportPayloadModal(payloadObj) {
       const baseUrl = getRicettarioUrl();
       const encoded = encodeUtf8Base64(payloadObj);
-      const targetLink = baseUrl ? `${baseUrl.replace(/#.*$/, '')}#import_recipe=${encoded}` : `#import_recipe=${encoded}`;
+      let targetLink = `#import_recipe=${encoded}`;
+      if (baseUrl) {
+        try {
+          const cleanBase = baseUrl.replace(/#.*$/, '');
+          const u = new URL(cleanBase, window.location.origin);
+          u.searchParams.set('import_recipe', encoded);
+          u.hash = `import_recipe=${encoded}`;
+          targetLink = u.toString();
+        } catch (_) {
+          const sep = cleanBase.includes('?') ? '&' : '?';
+          targetLink = `${cleanBase}${sep}import_recipe=${encoded}#import_recipe=${encoded}`;
+        }
+      }
 
       openModal(`
         <div class="space-y-3">
