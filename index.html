@@ -175,6 +175,57 @@
       --chart-fat: #FFB4A0;
     }
 
+    html[data-skin="notte"][data-palette="lavanda"] {
+      --primary: #DFB8F6;
+      --on-primary: #3F2353;
+      --primary-container: #573A6B;
+      --on-primary-container: #F2DAFF;
+      --secondary: #D0C1D9;
+      --on-secondary: #362C3F;
+      --secondary-container: #4D4256;
+      --on-secondary-container: #ECDCF5;
+      --tertiary: #FFB1CA;
+      --tertiary-container: #7E294E;
+      --on-tertiary-container: #FFD9E4;
+      --chart-kcal: #DFB8F6;
+      --chart-target: #FFB1CA;
+      --chart-prot: #DFB8F6;
+    }
+
+    html[data-skin="notte"][data-palette="oceano"] {
+      --primary: #8ED0EC;
+      --on-primary: #003547;
+      --primary-container: #004D66;
+      --on-primary-container: #C4E7FF;
+      --secondary: #B4CAD6;
+      --on-secondary: #1F333C;
+      --secondary-container: #354A53;
+      --on-secondary-container: #D0E6F2;
+      --tertiary: #84D5C2;
+      --tertiary-container: #005143;
+      --on-tertiary-container: #B3F1DF;
+      --chart-kcal: #8ED0EC;
+      --chart-target: #FFB4A0;
+      --chart-prot: #8ED0EC;
+    }
+
+    html[data-skin="notte"][data-palette="pesca"] {
+      --primary: #FFB5A0;
+      --on-primary: #5D1906;
+      --primary-container: #7B2E1A;
+      --on-primary-container: #FFDBD1;
+      --secondary: #E7BDB2;
+      --on-secondary: #442A22;
+      --secondary-container: #5D3F37;
+      --on-secondary-container: #FFDBD1;
+      --tertiary: #D9C58D;
+      --tertiary-container: #53461A;
+      --on-tertiary-container: #F6E1A7;
+      --chart-kcal: #FFB5A0;
+      --chart-target: #8FD4B9;
+      --chart-prot: #8FD4B9;
+    }
+
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
@@ -310,17 +361,62 @@
         </button>
 
         <!-- Cycle Skin Icon Button -->
-        <button type="button" onclick="cycleSkinQuick()" title="Cambia tema colore" aria-label="Cambia tema colore"
-                class="w-9 h-9 rounded-full flex items-center justify-center border transition"
-                style="background-color: var(--bg-container-low); border-color: var(--border-subtle); color: var(--text-main);">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
-            <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
-            <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
-            <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
-            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
-          </svg>
-        </button>
+        <div class="relative">
+          <button type="button" id="theme-menu-btn" onclick="toggleThemeMenu()" title="Tema e modalità Chiaro/Scuro/Auto" aria-label="Tema e modalità Chiaro/Scuro/Auto"
+                  class="w-9 h-9 rounded-full flex items-center justify-center border transition"
+                  style="background-color: var(--bg-container-low); border-color: var(--border-subtle); color: var(--text-main);">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+              <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+              <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+              <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+              <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+            </svg>
+          </button>
+
+          <!-- Theme & Color Mode Popover -->
+          <div id="theme-menu"
+               class="hidden absolute right-0 mt-2 w-64 p-3 rounded-3xl border shadow-xl z-50 animate-modal space-y-3"
+               style="background-color: var(--bg-container); border-color: var(--border-subtle); color: var(--text-main);">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between px-1">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider" style="color: var(--text-muted);">Modalità Schermo</span>
+                <span id="theme-auto-status" class="text-[10px] font-bold" style="color: var(--primary);">Auto • Ora chiaro</span>
+              </div>
+              <div class="grid grid-cols-3 gap-1 p-1 rounded-2xl" style="background-color: var(--bg-container-low);">
+                <button type="button" onclick="setColorMode('light')" data-cmode="light"
+                        class="cmode-btn py-1.5 px-2 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-0.5 transition">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4" />
+                    <path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" />
+                    <path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
+                  </svg>
+                  <span>Chiaro</span>
+                </button>
+                <button type="button" onclick="setColorMode('dark')" data-cmode="dark"
+                        class="cmode-btn py-1.5 px-2 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-0.5 transition">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                  </svg>
+                  <span>Scuro</span>
+                </button>
+                <button type="button" onclick="setColorMode('auto')" data-cmode="auto"
+                        class="cmode-btn py-1.5 px-2 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-0.5 transition">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" />
+                  </svg>
+                  <span>Auto</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="px-1 text-[10px] font-extrabold uppercase tracking-wider" style="color: var(--text-muted);">Tavolozza Colori</div>
+              <div id="theme-menu-swatches" class="grid grid-cols-2 gap-1.5"></div>
+            </div>
+          </div>
+        </div>
 
         <!-- Open Ricettario 2.0 Icon Button -->
         <button type="button" onclick="openRicettarioApp()" title="Apri Ricettario 2.0" aria-label="Apri Ricettario 2.0"
@@ -438,12 +534,11 @@
     const STORAGE_KEY = 'nutribalance_cipollina_state_v3';
     const RICETTARIO_URL_KEY = 'nutribalance_ricettario_url';
 
-    const SKINS = [
-      { id: 'salvia', name: 'Salvia Clinica', swatch: '#3B6E5C', themeColor: '#3B6E5C' },
-      { id: 'lavanda', name: 'Lavanda & Rosa', swatch: '#6D4C82', themeColor: '#6D4C82' },
-      { id: 'oceano', name: 'Oceano Calmo', swatch: '#25637A', themeColor: '#25637A' },
-      { id: 'pesca', name: 'Pesca & Terracotta', swatch: '#A64D35', themeColor: '#A64D35' },
-      { id: 'notte', name: 'Modalità Notte', swatch: '#1E513F', themeColor: '#111513' }
+    const PALETTE_SKINS = [
+      { id: 'salvia', name: 'Salvia Clinica', swatch: '#3B6E5C' },
+      { id: 'lavanda', name: 'Lavanda Soft', swatch: '#6D4C82' },
+      { id: 'pesca', name: 'Terracotta Calda', swatch: '#A64D35' },
+      { id: 'oceano', name: 'Oceano Profondo', swatch: '#25637A' }
     ];
 
     const MEAL_SLOTS = [
@@ -496,6 +591,7 @@
           targetProteinG: 115,
           targetCarbsG: 215,
           targetFatG: 60,
+          colorMode: 'auto',
           preferences: 'Infermiera con turni mattina/pomeriggio/notte. Obiettivo mantenimento peso forma. Ama primi mediterranei, pesce azzurro, yogurt greco e cioccolato fondente; non si nega una fetta di torta ogni tanto ribilanciando i pasti successivi.'
         },
         aiConfig: {
@@ -535,6 +631,12 @@
           logs: parsed.logs || def.logs,
           chatHistory: Array.isArray(parsed.chatHistory) && parsed.chatHistory.length ? parsed.chatHistory : def.chatHistory
         };
+        if (!parsed.profile || !parsed.profile.colorMode) {
+          merged.profile.colorMode = (parsed.skin === 'notte' || parsed.profile?.theme === 'dark') ? 'dark' : 'auto';
+        }
+        if (merged.skin === 'notte') {
+          merged.skin = 'salvia';
+        }
         if (merged.aiConfig.geminiModel === 'gemini-3.8-flash' || merged.aiConfig.geminiModel === 'gemini-2.5-flash-legacy') {
           merged.aiConfig.geminiModel = 'gemini-3-flash-preview';
         }
@@ -570,23 +672,116 @@
     }
 
     // =========================================================================
-    // THEME & SKIN MANAGEMENT
+    // THEME & SKIN MANAGEMENT (LIGHT / DARK / AUTO BY SYSTEM & TIME OF DAY)
     // =========================================================================
-    function applySkin(skinId, persist = true) {
-      const valid = SKINS.find(s => s.id === skinId) || SKINS[0];
-      appState.skin = valid.id;
-      document.documentElement.setAttribute('data-skin', valid.id);
-      const meta = document.getElementById('meta-theme-color');
-      if (meta) meta.setAttribute('content', valid.themeColor);
-      if (persist) saveState();
+    let lastResolvedDark = null;
+
+    function resolveIsDarkMode(mode) {
+      if (mode === 'dark') return true;
+      if (mode === 'light') return false;
+      const sysPrefersDark = Boolean(
+        window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+      );
+      if (sysPrefersDark) return true;
+      const now = new Date();
+      const mins = now.getHours() * 60 + now.getMinutes();
+      return mins >= (19 * 60 + 30) || mins < (7 * 60);
     }
 
-    function cycleSkinQuick() {
-      const idx = SKINS.findIndex(s => s.id === appState.skin);
-      const next = SKINS[(idx + 1) % SKINS.length];
-      applySkin(next.id, true);
-      renderActiveView();
-      showToast(`Tema: ${next.name}`);
+    function applyTheme(persist = true) {
+      const validPalette = PALETTE_SKINS.find(s => s.id === appState.skin) || PALETTE_SKINS[0];
+      appState.skin = validPalette.id;
+      const mode = ['light', 'dark', 'auto'].includes(appState.profile.colorMode)
+        ? appState.profile.colorMode
+        : 'auto';
+      appState.profile.colorMode = mode;
+
+      const isDark = resolveIsDarkMode(mode);
+      const root = document.documentElement;
+      root.setAttribute('data-palette', validPalette.id);
+
+      if (isDark) {
+        root.setAttribute('data-skin', 'notte');
+        document.body.setAttribute('data-theme', 'dark');
+      } else {
+        root.setAttribute('data-skin', validPalette.id);
+        document.body.setAttribute('data-theme', 'light');
+      }
+
+      const meta = document.getElementById('meta-theme-color');
+      if (meta) meta.setAttribute('content', isDark ? '#111412' : '#F6FBF7');
+
+      syncThemeMenuUI(isDark);
+      if (persist) saveState();
+
+      if (lastResolvedDark !== null && lastResolvedDark !== isDark && appState.activeTab === 'charts') {
+        renderActiveView();
+      }
+      lastResolvedDark = isDark;
+    }
+
+    function applySkin(skinId, persist = true) {
+      if (skinId === 'notte') {
+        appState.profile.colorMode = 'dark';
+      } else {
+        appState.skin = skinId;
+      }
+      applyTheme(persist);
+    }
+
+    function setColorMode(mode) {
+      appState.profile.colorMode = mode;
+      applyTheme(true);
+      if (appState.activeTab === 'profile' || appState.activeTab === 'charts') {
+        renderActiveView();
+      }
+      const labels = { light: 'Modalità Chiaro', dark: 'Modalità Scuro', auto: 'Modalità Automatica' };
+      showToast(labels[mode] || 'Tema aggiornato');
+    }
+
+    function toggleThemeMenu() {
+      const menu = document.getElementById('theme-menu');
+      if (!menu) return;
+      const isOpening = menu.classList.contains('hidden');
+      menu.classList.toggle('hidden');
+      if (isOpening) {
+        syncThemeMenuUI(resolveIsDarkMode(appState.profile.colorMode));
+      }
+    }
+
+    function syncThemeMenuUI(isDark) {
+      const mode = appState.profile.colorMode || 'auto';
+      const statusEl = document.getElementById('theme-auto-status');
+      if (statusEl) {
+        if (mode === 'auto') {
+          statusEl.textContent = isDark ? 'Auto • Ora scuro' : 'Auto • Ora chiaro';
+        } else {
+          statusEl.textContent = mode === 'dark' ? 'Scuro fisso' : 'Chiaro fisso';
+        }
+      }
+
+      document.querySelectorAll('.cmode-btn').forEach(btn => {
+        const active = btn.dataset.cmode === mode;
+        btn.style.backgroundColor = active ? 'var(--primary)' : 'transparent';
+        btn.style.color = active ? 'var(--on-primary)' : 'var(--text-main)';
+      });
+
+      const swatchesEl = document.getElementById('theme-menu-swatches');
+      if (swatchesEl) {
+        swatchesEl.innerHTML = PALETTE_SKINS.map(s => {
+          const active = appState.skin === s.id;
+          return `
+            <button type="button" onclick="applySkin('${s.id}', true); if(appState.activeTab==='profile'||appState.activeTab==='charts') renderActiveView();"
+                    class="p-2 rounded-xl border flex items-center gap-2 text-[11px] font-bold text-left transition"
+                    style="background-color: ${active ? 'var(--primary-container)' : 'var(--bg-container-low)'};
+                           color: ${active ? 'var(--on-primary-container)' : 'var(--text-main)'};
+                           border-color: ${active ? 'var(--primary)' : 'var(--border-subtle)'};">
+              <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background-color: ${s.swatch};"></span>
+              <span class="truncate">${s.name}</span>
+            </button>
+          `;
+        }).join('');
+      }
     }
 
     function getComputedThemeHex(varName, fallbackHex) {
@@ -1995,17 +2190,55 @@ ${msg.text}`;
       const ai = appState.aiConfig;
       const ricettarioUrl = localStorage.getItem(RICETTARIO_URL_KEY) || '';
       const bmi = p.heightCm > 0 ? (p.weightKg / Math.pow(p.heightCm / 100, 2)).toFixed(1) : '--';
+      const currentMode = p.colorMode || 'auto';
+      const isDarkNow = resolveIsDarkMode(currentMode);
 
       if (!availableGroqModels.includes(ai.groqModel) && ai.groqModel) {
         availableGroqModels.unshift(ai.groqModel);
       }
 
       return `
-        <!-- Skin Selector -->
+        <!-- Skin & Appearance Selector -->
         <div class="m3-card p-4 space-y-3">
-          <h3 class="text-sm font-extrabold">Skin & Colori Material You</h3>
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            ${SKINS.map(s => `
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold">Aspetto & Temi Material You</h3>
+            <span class="text-[11px] font-bold" style="color: var(--primary);">
+              ${currentMode === 'auto' ? (isDarkNow ? 'Auto • Ora scuro' : 'Auto • Ora chiaro') : (currentMode === 'dark' ? 'Scuro' : 'Chiaro')}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl" style="background-color: var(--bg-container-low);">
+            <button type="button" onclick="setColorMode('light')"
+                    class="py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                    style="background-color: ${currentMode === 'light' ? 'var(--primary)' : 'transparent'};
+                           color: ${currentMode === 'light' ? 'var(--on-primary)' : 'var(--text-main)'};">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
+              </svg>
+              <span>Chiaro</span>
+            </button>
+            <button type="button" onclick="setColorMode('dark')"
+                    class="py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                    style="background-color: ${currentMode === 'dark' ? 'var(--primary)' : 'transparent'};
+                           color: ${currentMode === 'dark' ? 'var(--on-primary)' : 'var(--text-main)'};">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+              </svg>
+              <span>Scuro</span>
+            </button>
+            <button type="button" onclick="setColorMode('auto')"
+                    class="py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                    style="background-color: ${currentMode === 'auto' ? 'var(--primary)' : 'transparent'};
+                           color: ${currentMode === 'auto' ? 'var(--on-primary)' : 'var(--text-main)'};">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" />
+              </svg>
+              <span>Auto</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            ${PALETTE_SKINS.map(s => `
               <button type="button" onclick="applySkin('${s.id}', true); renderActiveView();"
                       class="p-2.5 rounded-2xl border flex items-center gap-2 text-xs font-bold text-left"
                       style="background-color: ${appState.skin === s.id ? 'var(--primary-container)' : 'var(--bg-container-low)'};
@@ -2322,7 +2555,13 @@ ${msg.text}`;
             return;
           }
           appState = { ...createDefaultState(), ...imported };
-          applySkin(appState.skin, true);
+          if (!imported.profile || !imported.profile.colorMode) {
+            appState.profile.colorMode = (imported.skin === 'notte' || imported.profile?.theme === 'dark') ? 'dark' : 'auto';
+          }
+          if (appState.skin === 'notte') {
+            appState.skin = 'salvia';
+          }
+          applyTheme(true);
           renderActiveView();
           showToast('Backup ripristinato con successo!');
         } catch (err) {
@@ -2867,10 +3106,43 @@ Rispondi SOLO con un oggetto JSON valido con questa struttura:
     // BOOTSTRAP APPLICATION & SERVICE WORKER
     // =========================================================================
     window.onload = function () {
-      applySkin(appState.skin, false);
+      applyTheme(false);
       setActiveTab(appState.activeTab || 'today');
       checkIncomingUrlBridge();
       window.addEventListener('hashchange', checkIncomingUrlBridge);
+
+      // Listen for phone system dark/light theme changes
+      if (window.matchMedia) {
+        const darkMq = window.matchMedia('(prefers-color-scheme: dark)');
+        const onSystemThemeChange = () => {
+          if (appState.profile.colorMode === 'auto') {
+            applyTheme(false);
+            if (appState.activeTab === 'profile') renderActiveView();
+          }
+        };
+        if (darkMq.addEventListener) {
+          darkMq.addEventListener('change', onSystemThemeChange);
+        } else if (darkMq.addListener) {
+          darkMq.addListener(onSystemThemeChange);
+        }
+      }
+
+      // Check every minute for automatic day/night switch when colorMode === 'auto'
+      setInterval(() => {
+        if (appState.profile.colorMode === 'auto') {
+          applyTheme(false);
+          if (appState.activeTab === 'profile') renderActiveView();
+        }
+      }, 60000);
+
+      // Close theme popover on outside click
+      document.addEventListener('click', (e) => {
+        const menu = document.getElementById('theme-menu');
+        const btn = document.getElementById('theme-menu-btn');
+        if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target)) {
+          menu.classList.add('hidden');
+        }
+      });
 
       if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
         navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
